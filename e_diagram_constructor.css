@@ -1,0 +1,246 @@
+/*
+ * e-diagram: constructor page (on top of index.css: colours, nav bar, contrast theme)
+ *
+ */
+
+:root {
+    --grid-line: #e4e4e4;
+    --hatch: #d4d4d4;
+    --highlight: color-mix(in srgb, var(--main) 12%, var(--bg));   /* tints of the violet */
+    --cursor: color-mix(in srgb, var(--main) 28%, var(--bg));
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(.contrast) {
+        --grid-line: #333;
+        --hatch: #3c3c3c;
+    }
+}
+
+html.contrast {
+    --grid-line: #555;
+    --hatch: #5a5a5a;
+    --highlight: #2b2b2b;
+    --cursor: #555;
+}
+
+.subtitle {
+    font-size: .6em;
+    color: var(--prompter);
+    font-weight: normal;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.toolbar label {
+    white-space: nowrap;
+}
+
+.toolbar input[type="number"] {
+    width: 4em;
+}
+
+.modes {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+
+/* grid */
+
+.grid_wrap {
+    position: relative;
+    overflow-x: auto;
+    padding: 2px;
+}
+
+.grid {
+    --pitch: clamp(22px, calc((100vw - 40px) / var(--cols, 13)), 33px);
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 13), var(--pitch));
+    grid-auto-rows: var(--pitch);
+    width: max-content;
+    padding: 0 2px 2px 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+.grid.shape {
+    touch-action: none; /* dragging paints instead of scrolling */
+}
+
+.cell {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--pitch);
+    height: var(--pitch);
+    border: 1px dotted var(--grid-line);
+    /* empty cells (not part of the diagram) are hatched
+       so that an empty cell surrounded by fields does not look like a field */
+    background: repeating-linear-gradient(135deg, transparent 0 4px, var(--hatch) 4px 5px);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.cell.white,
+.cell.black {
+    width: calc(var(--pitch) + 2px);
+    height: calc(var(--pitch) + 2px);
+    border: 2px solid var(--main);
+    background: var(--bg);
+    z-index: 1;
+}
+
+.cell.black::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: var(--main);
+}
+
+.cell.word {
+    background: var(--highlight);
+}
+
+.cell.cursor {
+    background: var(--cursor);
+    z-index: 2;
+}
+
+.cell .ch {
+    font-family: monospace;
+    font-size: calc(var(--pitch) * 13 / 33);
+    color: var(--main);
+}
+
+.cell.fixed .ch {
+    font-weight: bold;
+}
+
+.cell .num {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    font-family: Arial, sans-serif;
+    font-size: calc(var(--pitch) * 10 / 33);
+    color: var(--main);
+}
+
+.cell.dot::after {
+    content: "";
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: calc(var(--pitch) * 6 / 33);
+    height: calc(var(--pitch) * 6 / 33);
+    border-radius: 50%;
+    background: var(--main);
+}
+
+.grid_input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+    pointer-events: none;
+}
+
+/* solver */
+
+.status {
+    color: var(--prompter);
+    min-height: 1.2em;
+}
+
+.status.problem {
+    color: var(--main);
+}
+
+.clues {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 32px;
+}
+
+.clues section {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.clues h3 {
+    font-size: 1em;
+    margin: .6em 0 .3em;
+}
+
+.clues ol {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+}
+
+.clues li {
+    margin: 2px 0;
+}
+
+.clues .n {
+    display: inline-block;
+    min-width: 2.2em;
+    color: var(--main);
+    font-family: monospace;
+}
+
+.clues .w {
+    font-family: monospace;
+    font-weight: bold;
+}
+
+/* saving */
+
+.save label {
+    display: block;
+    margin: 6px 0;
+}
+
+.save input[type="text"],
+.save textarea {
+    display: block;
+    box-sizing: border-box;
+    width: min(640px, 100%);
+    margin-top: 2px;
+    font: inherit;
+    background: var(--bg);
+    color: var(--fg);
+}
+
+.help {
+    text-align: justify;
+}
+
+@media (max-width: 640px) {
+    .help {
+        text-align: left;
+    }
+}
+
+@media (pointer: coarse) {
+    .toolbar input[type="number"],
+    .save input[type="text"] {
+        min-height: 44px;
+        font-size: 16px;
+    }
+}

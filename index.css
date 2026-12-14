@@ -1,0 +1,218 @@
+/*
+ * e-diagram: page styles
+ *
+ */
+
+:root {
+    --bg: #fff;
+    --fg: #000;
+    --main: #49f; /* cf. dark mode too... */
+    --prompter: #888;
+    --category-0: #eee;
+    --category-1: var(--main);
+    --category-2: #cbf;
+    --dim: #ccc;
+    --rule: #000;
+    --focus: var(--main);
+}
+
+html.contrast {
+    color-scheme: dark;
+    --bg: #000;
+    --fg: #fff;
+    --main: #ff0;
+    --prompter: #fff;
+    --category-0: #aaa;
+    --category-1: #ff0;
+    --category-2: #0ff;
+    --dim: #aaa;
+    --rule: #fff;
+    --focus: #0ff;
+}
+
+/* the system's dark mode (unless the high-contrast theme is switched on) */
+@media (prefers-color-scheme: dark) {
+    :root:not(.contrast) {
+        color-scheme: dark;
+        --bg: #161616;
+        --fg: #e4e4e4;
+        //--main: #c48dff; /* the violet of the dark theme (lighter, to read on dark) */
+        --main: #49f;
+        --prompter: #9a9a9a;
+        --category-0: #2c2c2c;
+        --category-1: var(--main);
+        --category-2: #8f7ab5;
+        --dim: #6b6b6b;
+        --rule: #777;
+        --focus: var(--main);
+    }
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--fg);
+    overflow-wrap: break-word;
+}
+
+.main_color{color:var(--main);}
+#prompter{color:var(--prompter);}
+#content{text-align:justify;}
+#e-diagram-history tr td:first-child{font-family:monospace;color:var(--main);}
+th,td{padding:3px;vertical-align:text-top;text-align:left;border-bottom:1px solid var(--rule);}
+img{max-width:100%;height:auto;margin-top:5px;}
+code{color:var(--main);}
+.cardinality{border:3px solid var(--main);padding:5px;}
+.d_category_0{color:var(--category-0);}
+.d_category_1{color:var(--category-1);}
+.d_category_2{color:var(--category-2);}
+a:hover{color:var(--main);}
+a{color:var(--main);}
+.mask{font-size:16px;}
+.cursor{cursor:pointer;}
+.display{background-color:var(--bg);border:0;text-decoration:none;font-family:monospace;font-weight:bold;}
+.dim{color:var(--dim);}
+.invisible{cursor:auto;}
+
+/* blocks of 100 result lines: the browser skips laying out blocks that are off screen */
+.rows {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1800px;
+}
+
+/* navigation bar */
+
+.nav_bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.nav_bar form {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.d_input {
+    flex: 0 1 200px;
+    width: 200px;
+    min-width: 0;
+}
+
+.d_syllable_input {
+    width: 100px;
+}
+
+.nav_right {
+    flex: none;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.contrast_switch {
+    flex: none;
+    margin-left: auto;
+}
+
+/* high-contrast theme */
+
+html.contrast hr {
+    border: 0;
+    border-top: 1px solid var(--rule);
+}
+
+html.contrast a {
+    text-decoration: underline;
+}
+
+html.contrast .nav_bar input,
+html.contrast .nav_bar select {
+    background-color: #000;
+    color: #fff;
+    border: 2px solid #fff;
+}
+
+html.contrast .nav_bar input.main_color {
+    color: var(--main);
+}
+
+html.contrast :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* narrow screens */
+
+@media (max-width: 640px) {
+    body {
+        margin: 8px 6px;
+    }
+
+    h1 {
+        margin: .4em 0;
+    }
+
+    .d_input {
+        flex: 1 1 100%;
+        width: auto;
+    }
+
+    .d_syllable_input,
+    .nav_bar form input[type="submit"],
+    .nav_bar form input[type="button"] {
+        flex: 1 1 auto;
+        width: auto;
+    }
+
+    .nav_bar .separator {
+        display: none;
+    }
+
+    .nav_bar:has(.nav_right) {
+        flex-wrap: wrap;
+    }
+
+    .nav_right {
+        flex: 1 1 100%;
+    }
+
+    .nav_right input {
+        flex: 1 1 auto;
+    }
+
+    #content {
+        text-align: left;
+    }
+
+    #content table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+/* touch screens */
+
+@media (pointer: coarse) {
+    .nav_bar input,
+    .nav_bar select {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+
+    #content input.display {
+        min-width: 32px;
+        min-height: 32px;
+    }
+}

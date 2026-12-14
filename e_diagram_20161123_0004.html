@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>diagram</title>
+
+<h1>jolka</h1>
+<p>2016-11-23</p>
+
+<p>W diagramie ujawniono nazwisko polskiego poety okresu oświecenia. Litery w polach z kropką, czytane rzędami, utworzą rozwiązanie.</p>
+
+<canvas id="diagram" width="367" height="632" style="border:1px solid #000000;">Your browser does not support the HTML5 canvas tag.</canvas>
+
+<script>
+var timestamp = "20161123";
+var xm = 11;
+var ym = 19;
+var diagram =
+" M G Z A P " +
+"PIERWOTNIAK" +
+" A Z D A L " +
+"PRZYMIOTNIK" +
+" K W A O W " +
+"ŁAPA KOMPOT" +
+"Ą A K S O R" +
+"KANONIZACJA" +
+"A T I U H N" +
+" JOHANSSON " +
+"E G Ź T D W" +
+"TARANOWANIE" +
+"U A I O I N" +
+"INFANT KASA" +
+" E B R R E " +
+"KONSTELACJA" +
+" D U N W M " +
+"WYGRZEWANIE" +
+" M D R T K ";
+
+var diagram_dots =
+"           " +
+"  *        " +
+"           " +
+" *         " +
+"           " +
+"           " +
+"        *  " +
+"           " +
+"           " +
+"           " +
+"      *    " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+" *         " +
+"         * ";
+
+var diagram_numbers = // OF COURSE it could be done automatically, but sometimes one needs only a part of numbering!
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           " +
+"           ";
+
+var p = 3;
+var c = document.getElementById("diagram");
+var context = c.getContext("2d");
+
+context.lineWidth="2";
+context.strokeStyle="#000000";
+// prepare grid
+for (var t = 0; t <= ym; t++) {
+    context.beginPath();
+    context.moveTo(1	, 2+t*30+p*t);
+    context.lineTo(364, 2+t*30+p*t);
+    context.stroke();
+}
+
+for (var t = 0; t <= xm; t++) {
+    context.beginPath();
+    context.moveTo(2+t*30+p*t, 1);
+    context.lineTo(2+t*30+p*t, 630);
+    context.stroke();
+}
+
+
+next_number = 1;
+
+for (var t = 1; t <= ym; t++) {
+    for (var i = 0; i < xm; i++) {
+        var offset = i + (t - 1) * xm;
+        var n = diagram_numbers[offset];
+        if (n == "*") { // numbers
+           context.font = "10px Arial";
+           context.fillStyle = "#ff0000";
+           context.fillText(next_number++, 4+i*30+p*i, -20+t*30+p*t);
+        }
+        var c = diagram[offset];
+        if (c == " ") { // characters
+            context.fillRect(p+i*30+p*i+2, p+(t-1)*30+p*(t-1)+2,  27,  27);
+        } else {
+            context.font = "13px Monospace";
+            context.fillStyle = "#000000";
+            context.fillText(c, 15+i*30+p*i, -9+t*30+p*t);
+        }
+        var d = diagram_dots[offset];
+        if (d == "*") { // dots
+            context.beginPath();
+            context.arc(29+i*30+p*i, -4+t*30+p*t, 2, 0, 2*Math.PI);
+            context.fill();
+            context.stroke();
+        }
+    }
+}
+
+
+</script>
+
+<p><strong>w kolejności przypadkowej:</strong> (w nawiasach podano rozwiązanie)</p>
+<ul>
+<li>jednokomórkowy organizm. (pierwotniak)</li>
+<li>Scarlett, aktorka (&quot;Między słowami&quot;). (Johansson)</li>
+<li>tytuł nadawany potomkom rodziny królewskiej w Hiszpanii i Portugalii. (infant)</li>
+<li>natchnienie. (wena)</li>
+<li>obszar pokryty trawą. (łąka)</li>
+<li>część mowy opisująca cechy obiektów. (przymiotnik)</li>
+<li>substancja dająca maszynie energię. (paliwo)</li>
+<li>potocznie o ręce. (łapa)</li>
+<li>badacz budowy organizmów. (anatom)</li>
+<li>wyważanie drzwi siłą. (taranowanie)</li>
+<li>łuczywo. (pochodnia)</li>
+<li>odbierak prądu na dachu tramwaju. (pantograf)</li>
+<li>poddawanie działaniu ciepła. (wygrzewanie)</li>
+<li>gwiazdozbiór. (konstelacja)</li>
+<li>futerał na okulary. (etui)</li>
+<li>napój z gotowanych owoców. (kompot)</li>
+<li>lantanowiec używany w produkcji silnych magnesów. (neodym)</li>
+<li>kłamstwo. (oszustwo)</li>
+<li>nonsens, niedorzeczność. (absurd)</li>
+<li>stanowisko przyjmowania i wydawania pieniędzy. (kasa)</li>
+<li>olej wątłuszowy. (tran)</li>
+<li>może się w końcu przebrać. (miarka)</li>
+<li>szkoleniowiec kadry piłkarskiej. (trener)</li>
+<li>bujna czupryna. (grzywa)</li>
+<li>kontrolny organ samorządu wojewódzkiego. (sejmik)</li>
+<li>pas sfery niebieskiej podzielony na 12 części. (zodiak)</li>
+<li>uroczyste uznanie osoby zmarłej za świętą. (kanonizacja)</li>
+<li>ozdoba męskiego stroju. (krawat)</li>
+</ul>
+
+<hr>
+
+<p>rozwiązanie: erotyk</p>
+
+<hr>
+<p><strong>Uwaga.</strong></p>
+<p>Na początku w diagramie powinien znajdować się tylko jeden wyraz (&quot;14 pionowo&quot;): KNIAŹNIN.</p>

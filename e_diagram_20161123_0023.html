@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>diagram</title>
+
+<h1>krzyżówka niedookreślona</h1>
+<p>2016-11-23</p>
+
+<p>Do jednego z wyrazów każdego z objaśnień należy dodać w różnych miejscach <strong>trzy</strong> litery tak, aby powstało poprawne określenie szukanego hasła. Na przykład &quot;kot psi&quot; należy zamienić na &quot;kot pERsKi&quot;, a &quot;koń drzewa&quot; na &quot;koRZEń drzewa&quot;. Litery w polach z kropką, czytane rzędami, utworzą rozwiązanie - tytuł filmu R. Polańskiego.</p>
+
+<canvas id="diagram" width="400" height="400" style="border:1px solid #000000;">your browser does not support the HTML5 canvas tag!</canvas>
+
+<script>
+var timestamp = "20161123";
+var xm = 12;
+var ym = 12;
+var diagram =
+"IDEALIZM  P " +
+" R N S OBŁOK" +
+"SZMARAGD  W " +
+" E G U REWIA" +
+"DWURURKA  Ę " +
+" O A A KOTKA" +
+"BRAMA P S S " +
+" Y  DROBIAZG" +
+"OTWÓR Ś E E " +
+" N  INCYDENT" +
+"PIANA I L I " +
+" K  NAGIETEK";
+
+var diagram_dots = // chevrons etc...
+"            " +
+"            " +
+"  *         " +
+"           *" +
+"            " +
+"         *  " +
+"            " +
+"            " +
+"            " +
+"     *      " +
+"          * " +
+"     *      ";
+
+var diagram_numbers = // OF COURSE it could be done automatically, but sometimes one needs only a part of numbering!
+"** * * *  * " +
+"       *    " +
+"*           " +
+"       *    " +
+"*           " +
+"       **   " +
+"*   * *     " +
+"    *       " +
+"*           " +
+"    *       " +
+"*           " +
+"    *       ";
+
+var p = 3;
+var c = document.getElementById("diagram");
+var context = c.getContext("2d");
+
+context.lineWidth="2";
+context.strokeStyle="#000000";
+// prepare grid
+for (var t = 0; t <= xm; t++) {
+    context.beginPath();
+    context.moveTo(1	, 2+t*30+p*t);
+    context.lineTo(399, 2+t*30+p*t);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(2+t*30+p*t, 1);
+    context.lineTo(2+t*30+p*t, 399);
+    context.stroke();
+}
+
+next_number = 1;
+
+for (var t = 1; t <= ym; t++) {
+    for (var i = 0; i < xm; i++) {
+        var offset = i + (t - 1) * xm;
+        var n = diagram_numbers[offset];
+        if (n == "*") { // numbers
+           context.font = "10px Arial";
+           context.fillStyle = "#ff0000";
+           context.fillText(next_number++, 4+i*30+p*i, -20+t*30+p*t);
+        }
+        var c = diagram[offset];
+        if (c == " ") { // characters
+            context.fillRect(p+i*30+p*i+2, p+(t-1)*30+p*(t-1)+2,  27,  27);
+        } else {
+            context.font = "13px Monospace";
+            context.fillStyle = "#000000";
+            context.fillText(c, 15+i*30+p*i, -9+t*30+p*t);
+        }
+        var d = diagram_dots[offset];
+        if (d == "*") { // dots
+            context.beginPath();
+            context.arc(29+i*30+p*i, -4+t*30+p*t, 2, 0, 2*Math.PI);
+            context.fill();
+            context.stroke();
+        }
+    }
+}
+
+
+</script>
+
+<p><strong>poziomo:</strong> (w nawiasach podano wyjaśnienie)</p>
+<ol>
+<li value="1">szyte, nierealne idee. (szCZytNe, nierealne idee &rarr; idealizm)</li>
+<li value="7">mur, baranek. (CHmurA, baranek &rarr; obłok)</li>
+<li value="8">zielony miał jubilerski. (zielony miNERał jubilerski &rarr; szmaragd)</li>
+<li value="9">widowisko rowkowe. (widowisko roZRYwkowe &rarr; rewia)</li>
+<li value="10">strzelba śliwka. (strzelba MYśliwSka &rarr; dwururka)</li>
+<li value="11">uczy i łasi się. (MIAuczy i łasi się &rarr; kotka)</li>
+<li value="13">jazda, na podwórze. (WjazdOWa, na podwórze &rarr; brama)</li>
+<li value="16">mała rzecz, a cis. (mała rzecz, a ciEsZY &rarr; drobiazg)</li>
+<li value="17">czelna w całości. (SZczelIna w całości &rarr; otwór)</li>
+<li value="18">jednorazowe zdanie. (jednorazowe zdaRZEnie &rarr; incydent)</li>
+<li value="19">ta z jajek. (UBIta z jajek &rarr; piana)</li>
+<li value="20">... lekki, żółtopomarańczowe zioło. (... lekARSki, żółtopomarańczowe zioło &rarr; nagietek)</li>
+</ol>
+<p><strong>pionowo:</strong></p>
+<ol>
+<li value="2">rysa od ksylografów. (ArTysTa od ksylografów &rarr; drzeworytnik)</li>
+<li value="3">wyraz z przestanymi literami. (wyraz z przestaWIOnymi literami &rarr; anagram)</li>
+<li value="4">niewola z telewizora. (niewolNICa z telewizora &rarr; Isaura)</li>
+<li value="5">car na łące. (cHaBEr na łące) &rarr; modrak)</li>
+<li value="6">wiszenie rozmiaru. (ZwiĘKszenie rozmiaru &rarr; powiększenie)</li>
+<li value="12">kleks bloków mieszkalnych. (kOMPleks bloków mieszkalnych &rarr; osiedle)</li>
+<li value="14">Mierzejewski, polski ikar. (Mierzejewski, polski PiŁkarZ &rarr; Adrian)</li>
+<li value="15">rusza za biegi. (rusza za ZbiegiEM &rarr; pościg)</li>
+</ol>
+
+<hr>
+
+<p>rozwiązanie: matnia</p>
+
+<hr>
+<p><strong>Uwaga.</strong></p>
+<p>Na początku diagram powinien być pusty - żadnych ujawnionych liter. Krzyżówka jest rozwiązywalna. Testowana niezależnie na dwóch osobach. Gdyby jednak ktoś uznał, że należy uprościć zadanie, to można przy każdym określeniu w nawiasie podać w kolejności alfabetycznej literki, którymi należy uzupełnić dane określenie, na przykład:
+<ol>
+<li value="1">szyte, nierealne idee (CNZ).</li>
+<li value="7">mur, baranek (ACH).</li>
+<li value="8">...</li>
+</ol>
+</p>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="e_diagram.ico">
+<title>e-diagram</title>
+<link rel="stylesheet" href="index.css">
+<script src="e_diagram_contrast.js"></script>
+<script src="e_diagram_db.js" defer></script>
+<script src="index.js" defer></script>
+
+<h1><a href="index.html">e-diagram</a></h1>
+
+<hr>
+
+<div class="nav_bar">
+<form id="search_form" accept-charset="UTF-8" role="search">
+<input type="text" name="d_input" class='d_input monospace' maxlength="25" autofocus aria-label="słowo lub maska">
+<select name="ddl_s" class='d_syllable_input monospace' aria-label="liczba sylab">
+  <option value="">sylaby</option>
+  <option value="1">1</option>
+  <option value="2">2</option>
+  <option value="3">3</option>
+  <option value="4">4</option>
+  <option value="5">5</option>
+  <option value="6">6</option>
+  <option value="7">7</option>
+  <option value="8">8</option>
+  <option value="9">9</option>
+</select>
+<input type="submit" value="maska" name="search_m">
+<input type="submit" value="anagramy" name="search_a">
+<input type="submit" value="synonimy" name="search_s">
+<span class="separator" aria-hidden="true">&bull;</span>
+<input type="button" value="konstruktor" id="constructor_button" class="main_color" data-href="e_diagram_constructor.html">
+</form>
+<div class="nav_right">
+<input type="button" value="kontrast" id="contrast_switch" class="contrast_switch main_color" aria-pressed="false" title="wysoki kontrast">
+<span class="separator" aria-hidden="true">&bull;</span>
+<input type="submit" value="instrukcja" name="i" class="main_color" form="search_form">
+<span class="separator" aria-hidden="true">&bull;</span>
+<input type="button" value="pełna wersja" id="full_button" class="main_color">
+</div>
+</div>
+
+<hr>
+
+<p id="prompter">wpisz słowo lub maskę o długości od 2 do 25 znaków, np. <code>--a--</code> &rarr; maska musi mieć minimum jedną literę!</p>
+
+<hr>
+
+<div id="content"></div>
+
+<template id="information">
+<p>Prosta baza danych do pomocy w rozwiązywaniu krzyżówek oraz (w końcu uko&#324;czony) <a href="e_diagram_constructor.html">konstruktor</a> (prostokątnych) diagramów.</p>
+
+<p>Podanie wzorca o zadanej długości wraz z pewną ilością znanych liter oraz miejsc, na których występują, wyświetla wszystkie odpowiadające mu słowa. Przykładowo, jako rezultat wpisania maski <code>--ą--</code>, gdzie minus zastępuje dowolną literę, otrzymuje się pięcioliterowe słowa, których trzecia litera to <code>ą</code>. Maska musi zawierać przynajmniej jedn&#261; liter&#281;. Istnieje możliwość filtrowania wyników ze względu na ilość sylab oraz wyszukiwanie synonimów lub anagramów danego słowa lub ciągu liter.</p>
+
+<p class="cardinality">Obecnie w bazie znajduje się <code id="d_count_words">...</code> s&#322;ów o d&#322;ugo&#347;ci <code id="d_length_min">2</code> &ndash; <code id="d_length_max">25</code>, z czego <code id="d_count_described">...</code> posiada krótki opis.</p>
+
+<hr>
+
+<p>Słowa nie są podzielone na kategorie og&#243;lne. Zamiast tego wprowadzono rangę słowa:</p>
+
+<ol start='0'>
+<!--li>&equiv; dane oczekuj&#261;ce na akceptacj&#281; administratora - niewidoczne dla aplikacji</li-->
+<li>&equiv; wulgaryzmy oraz słowa o wątpliwej jakości estetycznej</li>
+<li>&equiv; słowa powszechne</li>
+<li>&equiv; słowa specjalistyczne</li>
+</ol>
+
+<p>Podział między kategoriami <code>1</code> oraz <code>2</code> jest wybrany arbitrarnie. Na przykład słowo &quot;egalitaryzm&quot; jest zakwalifikowane do grupy <code>1</code>. pomimo tego, iż może nie być powszechnie rozumiane. <!--Z kolei słowo &quot;Bąk&quot; kategorii <code>3</code> poza potocznym znaczeniem jest też mało znaną nazwą polskiej wsi.--> Niekt&#243;re s&#322;owa z grupy <code>1</code> oraz wi&#281;kszo&#347;&#263; s&#322;&#243;w z grupy <code>2</code> posiadają kr&#243;tki opis wyja&#347;niaj&#261;cy ich znaczenie.</p>
+
+<!--p>Powstał pomysł, aby zamiast rangi słowa rozważać liczbę rzeczywistą 0 &le; w<sub>c</sub> &lt; 1. Wtedy słowa wulgarne miały by wartość w<sub>c</sub> = 0 a pozostałe, w zależności od stopnia trudności/używalności miały by miarę między 0 a 1.</p-->
+
+<hr>
+
+<!--p>Synonimy oraz wyrazy bliskoznaczne są wyświetlane jako multizbiór. Na przykład słowo &quot;pokój&quot; ma co najmniej dwa znaczenia: 1. izba, 2. rozejm. Z kolei &quot;rozejm&quot; mo&#380;na skojarzyć ze &quot;zgodą&quot; a &quot;zgoda&quot; w innym kontekście to &quot;harmonia&quot;. Słowo &quot;harmonia&quot; może dotyczyć: 1. instrumentu muzycznego, 2. dyscypliny muzycznej, 3. greckiej personifikacji ładu i symetrii oraz kilku postaci historycznych lub fikcyjnych. Ten ciąg skojarzeń można długo rozwijać, być może dochodząc na koniec do słowa &quot;pokój&quot;.</p>
+
+<p>Aby rozwiązać problem wieloznaczności wprowadzono dodatkowe pole <code>d_class</code>. Pole to przyjmuje wartości całkowite nie mniejsze od zera, które łączą w klasy grupy wyrazów spokrewnionych i w ten sposób są wyświetlane. Na przykład:</p>
+
+<table class="synonyms">
+<tr><th><code>DB.d_word</code></th><th><code>DB.d_class</code></th></tr>
+<tr><td>izba</td><td>543</td></tr>
+<tr><td>pokój</td><td>543</td></tr>
+<tr class="s_class"><td>pomieszczenie</td><td>543</td></tr>
+<tr><td>pokój</td><td>3268</td></tr>
+<tr><td>rozejm</td><td>3268</td></tr>
+<tr><td>rozejm</td><td>477</td></tr>
+<tr><td>zgoda</td><td>477</td></tr>
+<tr><td>harmonia</td><td>1233</td></tr>
+<tr><td>zgoda</td><td>1233</td></tr>
+<tr><td>rytm</td><td>1233</td></tr>
+<tr><td>harmonia</td><td>661</td></tr>
+<tr><td>ład</td><td>661</td></tr>
+<tr><td>porządek</td><td>661</td></tr>
+<tr><td>czystość</td><td>2314</td></tr>
+<tr><td>porządek</td><td>2314</td></tr>
+<tr><td>schludność</td><td>2314</td></tr>
+<tr><td>...</td><td>&nbsp;</td></tr>
+</table-->
+
+<!--p>Z uwagi na wielość znaczeń danego słowa, zwłaszcza nazwisk lub nazw roślin, zwierząt, wszelkich regionalizmów lub innych terminów specjalistycznych, baza zawiera prawie wyłącznie niepowtarzające się elementy (za wyjątkiem kilkunastu wyrazów - z dokładnością do wielkości pierwszej litery). Rolę wyróżnika przejmuje w tej sytuacji &quot;rozbudowany&quot; opis, np.:</p>
+
+<p><code>stoper &rarr; 1. miernik czasu, 2. materiał chroniący przed hałasem, 3. środkowy obrońca w futbolu</code></p>
+
+<hr-->
+
+<p>Prawie każde słowo posiada podział na sylaby. Wyjątek stanowią słowa obcego pochodzenia oraz takie, dla których określenie podziału na sylaby stanowi problem, na przykład &quot;Aabenraa&quot; lub &quot;Follereau&quot;, gdzie polski zapis fonetyczny często jest niezgodny z oryginalnym brzmieniem.</p>
+
+<p>Ilość cyfr oznacza ilość sylab, a każda z cyfr ilość liter w kolejnej sylabie. Na przykład: chrząszcz &rarr; <code>9</code>, telewizor &rarr; <code>2223</code>.</p>
+
+<p>Może się zdarzyć, że dla danego słowa dopuszczalne są dwie lub więcej możliwości, na przykład: &quot;Że&bullet;gies&bullet;tów&quot; (<code>243</code>) i &quot;Że&bullet;gie&bullet;stów&quot; (<code>234</code>). W takim przypadku wybrany jest jeden z możliwych podziałów. Może się także zdarzyć pewna niespójność podziału dla wyrazów, które są bardzo do siebie podobne, na przykład: &quot;na&bullet;świet&bullet;le&bullet;nie&quot; (<code>2523</code>) oraz &quot;naś&bullet;wiet&bullet;la&bullet;nie&quot; (<code>3423</code>).</p>
+
+<!--p>Przyjęto, że słowa kończące się na &quot;...zaur&quot; sylabizują się zgodnie ze schematem &quot;...<code>22</code>&quot;.</p-->
+
+<hr>
+
+
+<table id="e-diagram-history">
+<tr><th>wersja</th><th>opis</th><th>objętość bazy</th></tr>
+<tr><td>a.1.20261213</td><td>wersja publiczna wspierana przez Claude Opus 5.5</td><td>42k</td></tr>
+<tr><td>9.4.20240331</td><td>kolejne (zaplanowane) zarzucenie projektu na kilka lat &ndash; brak czasu na dalszy rozwój</td><td>42k</td></tr>
+<tr><td>9.3.20231007</td><td>mały kroczek na drodze do <a href="e_diagram_constructor.html#przyklad">automatycznego generowania diagramów</a> (cierpliwości, długo się generują...)</td><td>40k</td></tr>
+<tr><td>9.2.20180825</td><td>uproszczenie interfejsu (odebrano możliwość edycji bazy danych z poziomu przeglądarki)</td><td>39k</td></tr>
+<tr><td>9.1.20160126</td><td>refaktoryzacja kodu oraz bazy danych</td><td>35k</td></tr>
+<!-- 201511/12 "PEP" -->
+<tr><td>8.2.20130119</td><td>sylabizacja</td><td>24k</td></tr>
+<tr><td>8.1.20121202</td><td>udostępniono możliwość edycji bazy danych z poziomu przeglądarki</td><td>23k</td></tr>
+<tr><td>7.1.2007</td><td>projekt wystawiony na serwerze <code>CHAOS</code> po śmierci <code>FLUX</code>-a</td><td>22k</td></tr>
+<tr><td>6.1.20060611</td><td>projekt wystawiony na serwerze <code>FLUX</code><br><img src='e_diagram_v6.1.2006.png' alt='6.1.2006'></td><td>20k</td></tr>
+<tr><td>5.3.2004</td><td>prosty generator diagramów jako <code>Java</code> aplet &ndash; eksperyment szybko zarzucony</br><img src='e_diagram_v5.3.2004.png' alt='5.3.2004'></td><td>10k</td></tr>
+<!-- 20040101.2245.331 IM : mask("*a*a----a*") -->
+<tr><td>4.3.2003</td><td>prosty generator diagramów pod <code>M$ wXP</code><br><img src='e_diagram_v4.3.2003.png' alt='4.3.2003'></td><td>10k</td></tr>
+<tr><td>3.0.20021229</td><td>interface okienkowy w <code>C++</code> pod <code>M$ w98/2k</code> (<code>cdb</code> to chyba <code>Crossword Data Base</code>)<br><img src='e_diagram_v3.0.2002.png' alt='3.0.2002'></td><td>10k</td></tr>
+<tr><td>2.1.2001</td><td>kod w <code>C</code> uruchamiany z linii komend pod <code>LINUX</code>-em</td><td>10k</td></tr>
+<tr><td>1.3.1998</td><td>pierwsza wersja w <code>Q-BASIC</code> i pierwsza baza danych w pliku tekstowym &ndash; kod zaginął...</td><td>10k</td></tr>
+<tr><td>0.0.1994</td><td>&quot;Uwaga! Mięczaki kostnieją!&quot; (Andrzej Roś)</td><td>0</td></tr>
+</table>
+
+<!--hr>
+
+<p>rozszerzenie maskowania, np. same ogonki: żółć</p>
+
+<p>wyszukiwarka par wyrazów różniących się ogonkiem:</p>
+<pre>
+    bak     bąk
+    fladra  flądra
+    kat     kąt
+    posag   posąg
+    sad     sąd
+    widlak  widłak
+    woda    wóda
+</pre>
+
+<p>wyszukiwarka ciągów: wór -- twór -- otwór -- potwór</p>
+
+<p>wyszukiwarka podwyrazów (bez powtórzeń liter), np:
+<pre>
+    korab = { ar, akr,
+              bak, bar, bark, barok, bok, bor, Bora, brak,
+              Ka, kar, karb, karo, kobra, kora, korba, kra, krab, kroba (dawniej: rodzaj kobiałki),
+              ork, orka,
+              Ra, rab, rak, roba, robak, rok, ... 
+            }
+</pre>
+
+<p>wyszukiwarka palindromów:</p>
+<pre>
+    ABBA, Ada, aga, A-ha, Ala, Anna, ara,
+    Bob, bób,
+    gag,
+    Ixi,
+    kajak, kok, kuk,
+    oko, OTTO,
+    pop, potop,
+    radar, rotator, rotor,
+    sedes, SMS, sos, sus,
+    zakaz
+</pre>
+
+<p>wyszukiwarka najdłuższych ciągów niepowtarzających się sylab, których kolejne pary tworzą wyrazy:
+<pre>
+    ...-o-pal-to-ga-ża-ba-za-pas-tor-biel-mo-lo-go-dy-mek-ka-wior-sta-do-la-sek-ta-bu-da-na-par-ter-ma-zak-res-...
+    ...-o-pal-to-ga-ża-ba-za-pas-tor-biel-mo-lo-go-dy-mek-ka-wior-sta-do-la-sek-ta-bu-da-na-par-ter-ma-jak-sa-lon-dyn-...
+    ...-o-pal-to-ga-ża-ba-za-pas-tor-biel-mo-lo-go-dy-mek-ka-wior-sta-do-la-sek-ta-bu-da-na-par-ter-ma-jak-sa-nie-bo-jaźń
+</pre>
+
+<p>wyszukiwarka metagramów:</p>
+<pre>
+    aura           ara
+    blankiecik     bankiecik
+    doświadczenie  oświadczenie  świadczenie
+    drążenie       drżenie | dążenie
+    paćka          paka
+    pisanka        pianka
+    powódź         powód
+    redaktor       reaktor
+    regalista      realista
+    ściek          ciek
+    skarpa         karpa         kara (kapa)  ara    ar
+    słownik        słowik
+    statystyka     statystka     statysta
+    westfalka      westalka
+    zabranie       zaranie
+    zakasłanie     zakasanie
+    zawada         zwada         wada         Ada
+    żelazko        żelazo
+</pre>
+
+<p>wyszukiwarka słów składających się ze słów:</p>
+<pre>
+    alfa        beton
+    pan         gram
+    antyk       wariat
+    ar          maniak
+    ar          matura
+    ar          mata
+    ar          matka
+    ar          sen
+    Ar          temida
+    Ar          tur
+    auto        graf
+    bal         daszek
+    bal         konik
+    Bar         burka
+    Bar         cel      ona
+    beta        tron
+    biuro       krata
+    bok         ser
+    buk         szpan
+    dobro       byt
+    drab        inka
+    druk        arka
+    dur         szlak
+    dyna        mika
+    forma       lina
+    gen         Italia
+    jar         zębina
+    kar         ton(ik)
+    kar         pik
+    kar         net
+    Karo        lek
+    Karo        lin(k)a
+    karo        seria
+    kar         teczka
+    kar         ton
+    kier        owca
+    kontra      banda
+    kontra      bas
+    kontra      punkt
+    kopa        lina
+    kos         myk
+    kos         tur
+    kot         lina
+    kot         łowisko
+    kra         wiec
+    krypta      rytm
+    kura        tor
+    kuter       noga
+    lek         arka
+    lek         kość
+    lek         tura
+    lek         tyka
+    lep         kość
+    liga        tura
+    logo        gryf
+    luk         sus
+    maj         ster
+    mara        but
+    mara        ton
+    meta        gram
+    nic         ość
+    niebo       ra(cze)k
+    oko         liczność
+    oś          cień
+    pan         gram
+    para        graf
+    para        lotnia(rz)(rstwo)(-nictwo)
+    para        pet
+    pas         tor
+    pasaż       erka
+    pi          sadło
+    pi          sak
+    pi          sanie
+    pi          stacja
+    pierś       cień
+    pole        mika
+    pot         worek
+    pot         wór
+    prosta      czek
+    prym        as
+    pub         liczność
+    ren         owacja
+    roba        czek
+    Roman       sidło
+    ryt         mika
+    siano       kos
+    smar        kula
+    star        ość
+    sto         noga
+    suma        tor
+    sus         pensja
+    syn         kopa
+    syn         teza
+    światło     cień
+    tata        rak
+    tor         biel
+    tor         tura
+    trak        tor
+    trans       formacja
+    trans       forma     tor
+    tran        sport(owiec)
+    trans       port(owiec)
+    trzy        głos
+    tur         kawka
+    wał         koń
+    wąs         kość
+    zło         cień
+    zuch        walec
+</pre>
+
+<p>wyszukiwarka słów, które czytane od tyłu stanowią inne słowa:</p>
+<pre>
+    grat    targ
+    fart    traf
+    krab    bark
+    brak    karb
+    koma    amok
+    larum   mural
+    pot     top
+    trop    port
+    barok   korab
+    bar     rab
+    dąs     sąd
+    dok     kod
+    wór     rów
+    kos     sok
+    kit     tik
+    kot     tok
+    drab    bard
+    Kurd    druk
+    mur     rum
+</pre-->
+
+<hr>
+
+<p>2023 &bull; 10 &bull; 07 &bull; <a href="https://matrix-toolbox.github.io/">wojciech bruzda</a></p>
+
+<!--
+
+"25 liter" -- kwadrat lub inny schemat
+zaczynamy od jakiegoś słowa (tu: SŁOWO) a następnie dopisujemy po jednej literce,
+aby utworzyć nowe słowo czytane zygakiem (ruchy wieży szachowej) z możliwym wielokrotnym przechodzeniem przez dane pole...
+
+R                  A              J              P                 A
+para 19/102        papa 17/94     japa 18/98     piwot 8/45        okowita 4/20
+
+T                  P              K              I                 T
+trajkotka 20/111   płotka 14/78   koło 1/4       słowik 2/10       kit 3/13
+
+S                  Ł              O              W                 O
+*                  *              *              *                 *
+
+R                  A              T              R                 K
+kotara 10/57       kokota 9/51    towot 7/40     krwotok 6/35      słowotok 5/28
+
+A                  S              K              A                 K
+taras 16/90        sałatka 15/85  kołatka 12/66  ar(1) 11/59       ratrak 13/72
+
+-->
+</template>

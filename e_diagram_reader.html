@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>diagram</title>
+
+<h1 id="diagram_header">...</h1>
+<h2 id="diagram_information">...</h2>
+<h3 id="diagram_identifier">...</h3>
+
+<canvas id="diagram" width="1" height="1" style="border:1px solid #000000;">your browser does not support the HTML5 canvas tag!</canvas>
+
+<!--script src="200719_2016_11_24.text" type="text/javascript"></script-->
+
+<script>
+
+var diagram_identifier = "374873_2008_16_0006";
+var diagram_header = "krzyżówka";
+var diagram_information = "-";
+var xm = 17;
+var ym = 15;
+var diagram =
+"  - - -          " +
+" ------- Z - - - " +
+"  - - - -A-------" +
+" ------R D - - - " +
+"  - - -O-O-------" +
+" ------Z W - - - " +
+"  - - BRZOSKWINIA" +
+" - - - Z L - - - " +
+"POCZĘSTUNEK - -  " +
+" - - - T N------ " +
+"-------N-I- - -  " +
+" - - - O E------ " +
+"-------Ś- - - -  " +
+" - - - Ć ------- " +
+"          - - -  ";
+
+var diagram_numbers =
+"  * * *          " +
+" *       * * * * " +
+"        *        " +
+" *     *         " +
+"      *          " +
+" *               " +
+"      *          " +
+" * * *           " +
+"*         * * *  " +
+"         *       " +
+"*                " +
+"         *       " +
+"*                " +
+"         *       " +
+"                 ";
+
+document.getElementById("diagram_header").innerHTML = diagram_header;
+document.getElementById("diagram_information").innerHTML = diagram_information;
+document.getElementById("diagram_identifier").innerHTML = diagram_identifier;
+
+var cell = 30;
+var p = 3;
+var c = document.getElementById("diagram");
+c.width  = (xm) * cell + p*(xm+1) + 1;
+c.height = (ym) * cell + p*(ym+1) + 1;
+var context = c.getContext("2d");
+
+context.lineWidth="2";
+context.strokeStyle="#000000";
+// prepare grid
+for (var t = 0; t <= ym; t++) {
+    context.beginPath();
+    context.moveTo(1, 2+t*cell+p*t);
+    context.lineTo(c.width - 1, 2+t*cell+p*t);
+    context.stroke();
+}
+
+for (var t = 0; t <= xm; t++) {
+    context.beginPath();
+    context.moveTo(2+t*cell+p*t, 1);
+    context.lineTo(2+t*cell+p*t, c.height - 1);
+    context.stroke();
+}
+
+
+next_number = 1;
+
+for (var t = 1; t <= ym; t++) {
+    for (var i = 0; i < xm; i++) {
+        var offset = i + (t - 1) * xm;
+
+        var n = diagram_numbers[offset];
+        if (n == "*") { // numbers
+           context.font = "10px Arial";
+           context.fillStyle = "#ff0000";
+           context.fillText(next_number++, 4+i*30+p*i, -20+t*30+p*t);
+        }
+        var c = diagram[offset];
+        if (c == " ") { // characters
+            context.fillRect(p+i*cell+p*i+2, p+(t-1)*cell+p*(t-1)+2,  27,  27);
+        } else {
+            context.font = "13px Monospace";
+            context.fillStyle = "#000000";
+            context.fillText(c, 15+i*cell+p*i, -9+t*cell+p*t);
+        }
+    }
+}
+
+
+</script>

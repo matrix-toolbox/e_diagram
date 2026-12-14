@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../icon.gif">
+<title>e-diagram - konstruktor</title>
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="e_diagram_constructor.css">
+<script src="e_diagram_contrast.js"></script>
+<script src="e_diagram_db.js" defer></script>
+<script src="e_diagram_solver.js" defer></script>
+<script src="e_diagram_constructor.js" defer></script>
+
+<h1><a href="index.html">e-diagram</a> <span class="subtitle">&bullet; konstruktor</span></h1>
+
+<hr>
+
+<div class="nav_bar">
+<form id="layout_form" class="toolbar" autocomplete="off">
+<label>kolumny <input type="number" id="cols" min="2" max="30" value="13"></label>
+<label>wiersze <input type="number" id="rows" min="2" max="30" value="9"></label>
+<span class="modes" role="radiogroup" aria-label="tryb edycji">
+<label><input type="radio" name="mode" value="shape" checked> kształt</label>
+<label><input type="radio" name="mode" value="letters"> litery</label>
+<label><input type="radio" name="mode" value="dots"> kropki</label>
+</span>
+<label><input type="checkbox" id="numbering" checked> numeracja</label>
+<input type="button" id="new_diagram" value="nowy">
+<input type="button" id="example" value="przykład">
+</form>
+<input type="button" value="kontrast" id="contrast_switch" class="contrast_switch main_color" aria-pressed="false" title="wysoki kontrast">
+</div>
+
+<hr>
+
+<div class="help">
+<p>Diagram tworzy się w trybie <strong>kształt</strong>: kliknięcie zmienia cyklicznie pole (puste &rarr; białe &rarr; czarne &rarr; puste), a przeciągnięcie myszką tworzy kolejne pola o tym samym typie. W trybie <strong>litery</strong> wystarczy kliknąć pole i pisać &ndash; litera wpisana w puste pole zmienia je w pole białe. Strzałki przesuwają kursor, spacja albo ponowne kliknięcie zmienia kierunek pisania, klawisz <code>backspace</code> kasuje literę. W trybie <strong>kropki</strong> kliknięcie stawia albo usuwa kropkę w białym polu (kropki oznaczają np. litery hasła końcowego).</p>
+<p>Słowem jest każdy poziomy lub pionowy ciąg co najmniej dwóch białych pól. Wpisane litery są zafiksowane (to niekoniecznie są tzw. &quot;ujawnione litery&quot;), <code>rozwiąż</code> wypełnia pozostałe pola słowami z bazy (każde słowo najwyżej raz), a <code>następne</code> szuka kolejnego rozwiązania. Opcja <code>losowo</code> zmienia kolejność próbowanych słów, tj. każde rozwiązywanie tworzy inny diagram. Pod diagramem pojawia się lista haseł z opisami (o ile istnieją).</p>
+<p>Flaga numeracji nadaje numery polom, od których zaczyna się słowo (w porządku naturalnym, od lewego górnego do prawego dolnego rogu). Gotowy diagram można zapisać jako plik <code>e_diagram_RRRRMMDDTGGmmss.html</code>, który zawiera: tytuł, diagram, listę określeń (w nawiasach rozwiązania) i ewentualne uwagi.</p>
+</div>
+
+<hr>
+
+<p id="prompter">wczytywanie...</p>
+
+<hr>
+
+<div class="grid_wrap">
+<div id="grid" class="grid" aria-label="diagram"></div>
+<input type="text" id="grid_input" class="grid_input" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="litera">
+</div>
+
+<hr>
+
+<form id="solver_form" class="toolbar" autocomplete="off">
+<span>słowa:</span>
+<label><input type="checkbox" name="category" value="1" checked> powszechne</label>
+<label><input type="checkbox" name="category" value="2"> specjalistyczne</label>
+<label><input type="checkbox" name="category" value="0"> wulgarne</label>
+<label><input type="checkbox" id="described"> tylko z opisem</label>
+<label><input type="checkbox" id="random"> losowo</label>
+<input type="submit" id="solve" value="rozwiąż" class="main_color">
+<input type="button" id="next" value="następne" disabled>
+<input type="button" id="stop" value="zatrzymaj" disabled>
+<input type="button" id="clear_solution" value="wyczyść rozwiązanie" disabled>
+</form>
+<p id="solver_status" class="status"></p>
+<div id="clues" class="clues"></div>
+
+<hr>
+
+<div class="save">
+<p><strong>zapis do pliku</strong> &ndash; pola są nieobowiązkowe</p>
+<p>w określeniu, rozwiązaniu i uwagach można używać znaczników HTML (np. <code>&lt;strong&gt;</code>), pusta linia zaczyna nowy akapit</p>
+<label>tytuł<input type="text" id="text_title" autocomplete="off" placeholder="krzyżówka"></label>
+<label>polecenie<textarea id="text_intro" autocomplete="off" rows="3" placeholder="np. Litery w polach z kropką, czytane rzędami, utworzą rozwiązanie."></textarea></label>
+<label>rozwiązanie<input type="text" id="text_answer" autocomplete="off"></label>
+<label>uwagi<textarea id="text_notes" autocomplete="off" rows="2"></textarea></label>
+<p><input type="button" id="save_file" value="zapisz jako plik" class="main_color"> <span id="save_status" class="status"></span></p>
+</div>
+
+<hr>
+
+<p>2016 &bull; 11 &bull; 05 &bull; <a href="https://matrix-toolbox.github.io/">wojciech bruzda</a></p>
