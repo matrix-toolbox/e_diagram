@@ -4,7 +4,7 @@ A word database designed to help solve and create crosswords: searching for word
 
 The service was originally hosted at [chaos](https://chaos.if.uj.edu.pl/~wojtek/e_diagram) (2007 - ...) and at one point it even had its own domain...
 
-Before the AI era, the project had been continuously developed since 1994 as a "one-man vision". More about its history can be found in the "instrukcje" section after launching the application.
+Before the AI era, the project had been continuously developed since 1994 as a "one-man vision". More about its history can be found in the [instrukcje](https://matrix-toolbox.github.io/e_diagram/#info) section after launching the application.
 
 ![e_diagram](e_diagram.png)
 
