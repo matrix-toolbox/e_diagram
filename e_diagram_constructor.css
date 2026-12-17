@@ -8,6 +8,7 @@
     --hatch: #d4d4d4;
     --highlight: color-mix(in srgb, var(--main) 12%, var(--bg));   /* tints of the violet */
     --cursor: color-mix(in srgb, var(--main) 28%, var(--bg));
+    --shade: color-mix(in srgb, var(--main) 35%, var(--bg));      /* kolorowe pole */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,6 +23,7 @@ html.contrast {
     --hatch: #5a5a5a;
     --highlight: #2b2b2b;
     --cursor: #555;
+    --shade: #4d4d00;
 }
 
 .subtitle {
@@ -108,13 +110,17 @@ html.contrast {
     background: var(--main);
 }
 
+.cell.shade {
+    background: var(--shade);
+}
+
 .cell.word {
     background: var(--highlight);
 }
 
 .cell.cursor {
     background: var(--cursor);
-    z-index: 2;
+    z-index: 3;
 }
 
 .cell .ch {
@@ -134,6 +140,46 @@ html.contrast {
     font-family: Arial, sans-serif;
     font-size: calc(var(--pitch) * 10 / 33);
     color: var(--main);
+}
+
+/* krokiewka: top and left side of a small square (a third of the field) in the top-left corner */
+.cell .corner {
+    display: none;
+    position: absolute;
+    top: calc(var(--pitch) * 2 / 33);
+    left: calc(var(--pitch) * 2 / 33);
+    width: calc(var(--pitch) / 3);
+    height: calc(var(--pitch) / 3);
+    box-sizing: border-box;
+    border-top: 2px solid var(--main);
+    border-left: 2px solid var(--main);
+}
+
+.cell.corner .corner {
+    display: block;
+}
+
+.cell.corner .num {
+    top: calc(var(--pitch) * 5 / 33);
+    left: calc(var(--pitch) * 5 / 33);
+}
+
+/* podział: a bar is the line between two fields drawn thicker, each field its own half (its border),
+   so every bar looks the same and nothing covers the number of the next field */
+.cell.white.bar_r {
+    border-right-width: 4px;
+}
+
+.cell.white.bar_l {
+    border-left-width: 4px;
+}
+
+.cell.white.bar_b {
+    border-bottom-width: 4px;
+}
+
+.cell.white.bar_t {
+    border-top-width: 4px;
 }
 
 .cell.dot::after {
@@ -207,6 +253,10 @@ html.contrast {
 .clues .w {
     font-family: monospace;
     font-weight: bold;
+}
+
+.clues .w.given {
+    color: var(--not-in-db);
 }
 
 /* saving */

@@ -6,8 +6,14 @@
  *     1 = white (takes a letter)
  *     2 = black
  *
- * every horizontal or vertical run of at least two white cells is a slot for a word
+ * a bar between two white cells (grid.bars, optional) splits words as a black cell does:
+ * bars[c] & 1 = bar on the right side of cell c, bars[c] & 2 = bar on its bottom side
+ *
+ * every horizontal or vertical run of at least two white cells, not split by a bar, is a slot for a word
  * letters typed into the grid are fixed
+ * a slot whose letters are all typed in needs no word from the database:
+ * when the database lacks it (a plural, a thematic word...) its letters stand as they are
+ * a slot with only some letters typed in must match a word of the database
  *
  * the search fills one slot at a time
  * always the one with the fewest remaining candidates
@@ -27,14 +33,21 @@
     var BLACK = 2;
     var TICK = 'tick';
     var SOLUTION = 'solution';
+    var OPEN = -1;  // slot not filled yet
+    var GIVEN = -2; // slot filled entirely with typed letters that are not a word of the database
 
-    // slots and numbering of a grid {cols, rows, cells}
+    // slots and numbering of a grid {cols, rows, cells, bars}
     // a cell gets a number when a slot starts there (reading order)
     function layout(grid) {
         var cols = grid.cols;
         var rows = grid.rows;
         var white = function (x, y) {
             return x >= 0 && y >= 0 && x < cols && y < rows && grid.cells[y * cols + x] === WHITE;
+        };
+        // (x, y) and the next cell in direction d belong to one word
+        var joined = function (x, y, d) {
+            return white(x, y) && white(x + d[0], y + d[1])
+                && !(grid.bars && grid.bars[y * cols + x] & (d[0] ? 1 : 2));
         };
         var slots = [];
         var numbers = new Int32Array(cols * rows);
@@ -46,10 +59,10 @@
                 }
                 var starts = false;
                 [[1, 0], [0, 1]].forEach(function (d) {
-                    if (!white(x - d[0], y - d[1]) && white(x + d[0], y + d[1])) {
-                        var cells = [];
-                        for (var cx = x, cy = y; white(cx, cy); cx += d[0], cy += d[1]) {
-                            cells.push(cy * cols + cx);
+                    if (!joined(x - d[0], y - d[1], d) && joined(x, y, d)) {
+                        var cells = [y * cols + x];
+                        for (var cx = x, cy = y; joined(cx, cy, d); cx += d[0], cy += d[1]) {
+                            cells.push((cy + d[1]) * cols + cx + d[0]);
                         }
                         slots.push({ across: d[0] === 1, cells: cells, length: cells.length, number: 0 });
                         starts = true;
@@ -117,11 +130,12 @@
     // grid: {cols, rows, cells, letters}
     // where letters[c] is a fixed letter or ''. options: {categories: [1], described, random}
     //
-    // returns {ok, message, slots, numbers, next(budgetMs), ...}
+    // returns {ok, message, slots, numbers, given, next(budgetMs), ...}
+    // given: the slots filled with typed letters that are not a word of the database
     function create(db, grid, options) {
         var lay = layout(grid);
         var slots = lay.slots;
-        var result = { ok: true, message: '', slots: slots, numbers: lay.numbers, steps: 0, solutions: 0, done: false };
+        var result = { ok: true, message: '', slots: slots, numbers: lay.numbers, given: [], steps: 0, solutions: 0, done: false };
         if (!slots.length) {
             result.ok = false;
             result.message = 'diagram nie ma żadnego miejsca na słowo (co najmniej dwa białe pola obok siebie)';
@@ -165,11 +179,17 @@
         // initial candidates: the fixed letters
         var domain = [];
         var count = new Int32Array(slots.length);
+        var assigned = new Int32Array(slots.length).fill(OPEN);  // candidate position per slot
         for (var k = 0; k < slots.length; k++) {
             var s = slots[k];
-            domain[k] = s.pool.index.match(s.cells.map(function (cell) { return fixed[cell]; }));
+            var pattern = s.cells.map(function (cell) { return fixed[cell]; });
+            domain[k] = s.pool.index.match(pattern);
             count[k] = DB.countBits(domain[k]);
-            if (!count[k]) {
+            if (!count[k] && pattern.every(Boolean)) {
+                // its crossing slots already have these letters as fixed ones
+                assigned[k] = GIVEN;
+                result.given.push(k);
+            } else if (!count[k]) {
                 result.ok = false;
                 result.message = 'brak słowa dla ' + s.number + ' ' + (s.across ? 'poziomo' : 'pionowo')
                     + ' (' + s.length + ' liter' + (s.cells.some(function (cell) { return fixed[cell]; })
@@ -179,14 +199,13 @@
             }
         }
 
-        var assigned = new Int32Array(slots.length).fill(-1);  // candidate position per slot
         var trail = [];                                        // slot, old bitmap, old count, ...
-        var left = slots.length;
+        var left = slots.length - result.given.length;
 
         function pick() {
             var best = -1;
             for (var k = 0; k < slots.length; k++) {
-                if (assigned[k] < 0 && (best < 0 || count[k] < count[best]
+                if (assigned[k] === OPEN && (best < 0 || count[k] < count[best]
                         || (count[k] === count[best] && slots[k].crossings.length > slots[best].crossings.length))) {
                     best = k;
                 }
@@ -203,7 +222,7 @@
             left--;
             for (var x = 0; x < s.crossings.length; x++) {
                 var cr = s.crossings[x];
-                if (assigned[cr.slot] >= 0 || fixed[cr.cell]) {
+                if (assigned[cr.slot] !== OPEN || fixed[cr.cell]) {
                     continue;
                 }
                 var t = slots[cr.slot];
@@ -240,7 +259,7 @@
                 count[t] = n;
             }
             slots[k].pool.used[w] = 0;
-            assigned[k] = -1;
+            assigned[k] = OPEN;
             left++;
         }
 
@@ -298,10 +317,10 @@
         };
 
         // the current solution:
-        // per slot the database index of its word
+        // per slot the database index of its word, -1 for a slot of typed letters not in the database
         result.words = function () {
             return slots.map(function (s, k) {
-                return s.pool.words[assigned[k]];
+                return assigned[k] === GIVEN ? -1 : s.pool.words[assigned[k]];
             });
         };
 

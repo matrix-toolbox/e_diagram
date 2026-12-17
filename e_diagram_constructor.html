@@ -23,6 +23,9 @@
 <label><input type="radio" name="mode" value="shape" checked> kształt</label>
 <label><input type="radio" name="mode" value="letters"> litery</label>
 <label><input type="radio" name="mode" value="dots"> kropki</label>
+<label><input type="radio" name="mode" value="shade"> kolorowe pole</label>
+<label><input type="radio" name="mode" value="corner"> krokiewki</label>
+<label><input type="radio" name="mode" value="bars"> podział</label>
 </span>
 <label><input type="checkbox" id="numbering" checked> numeracja</label>
 <input type="button" id="new_diagram" value="nowy">
@@ -34,8 +37,8 @@
 <hr>
 
 <div class="help">
-<p>Diagram tworzy się w trybie <strong>kształt</strong>: kliknięcie zmienia cyklicznie pole (puste &rarr; białe &rarr; czarne &rarr; puste), a przeciągnięcie myszką tworzy kolejne pola o tym samym typie. W trybie <strong>litery</strong> wystarczy kliknąć pole i pisać &ndash; litera wpisana w puste pole zmienia je w pole białe. Strzałki przesuwają kursor, spacja albo ponowne kliknięcie zmienia kierunek pisania, klawisz <code>backspace</code> kasuje literę. W trybie <strong>kropki</strong> kliknięcie stawia albo usuwa kropkę w białym polu (kropki oznaczają np. litery hasła końcowego).</p>
-<p>Słowem jest każdy poziomy lub pionowy ciąg co najmniej dwóch białych pól. Wpisane litery są zafiksowane (to niekoniecznie są tzw. &quot;ujawnione litery&quot;), <code>rozwiąż</code> wypełnia pozostałe pola słowami z bazy (każde słowo najwyżej raz), a <code>następne</code> szuka kolejnego rozwiązania. Opcja <code>losowo</code> zmienia kolejność próbowanych słów, tj. każde rozwiązywanie tworzy inny diagram. Pod diagramem pojawia się lista haseł z opisami (o ile istnieją).</p>
+<p>Diagram tworzy się w trybie <strong>kształt</strong>: kliknięcie zmienia cyklicznie pole (puste &rarr; białe &rarr; czarne &rarr; puste), a przeciągnięcie myszką tworzy kolejne pola o tym samym typie. W trybie <strong>litery</strong> wystarczy kliknąć pole i pisać i litera wpisana w puste pole zmienia je w pole białe. Strzałki przesuwają kursor, spacja albo ponowne kliknięcie zmienia kierunek pisania, klawisz <code>backspace</code> kasuje literę. W trybie <strong>kropki</strong> kliknięcie stawia albo usuwa kropkę w białym polu (kropki oznaczają np. litery hasła końcowego). Tak samo działają tryby <strong>kolorowe pole</strong> i <strong>krokiewki</strong>, czyli inne oznaczenia takich pól. W trybie <strong>podział</strong> kliknięcie przy krawędzi między dwoma białymi polami stawia albo usuwa kreskę, która rozdziela słowa tak, jak robi to czarne pole.</p>
+<p>Słowem jest każdy poziomy lub pionowy ciąg co najmniej dwóch białych pól, nieprzedzielony kreską podziału. Wpisane litery są zafiksowane (to niekoniecznie są tzw. &quot;ujawnione litery&quot;), <code>rozwiąż</code> wypełnia pozostałe pola słowami z bazy (każde słowo najwyżej raz), a <code>następne</code> szuka kolejnego rozwiązania. Słowo wpisane w całości nie musi być w bazie (np. liczba mnoga albo hasło tematyczne): zostaje tak, jak je wpisano, a na liście haseł ma dopisek &quot;spoza bazy&quot;. Słowo wpisane częściowo musi pasować do któregoś słowa z bazy. Opcja <code>losowo</code> zmienia kolejność próbowanych słów, tj. każde rozwiązywanie tworzy inny diagram. Pod diagramem pojawia się lista haseł z opisami (o ile istnieją).</p>
 <p>Flaga numeracji nadaje numery polom, od których zaczyna się słowo (w porządku naturalnym, od lewego górnego do prawego dolnego rogu). Gotowy diagram można zapisać jako plik <code>e_diagram_RRRRMMDDTGGmmss.html</code>, który zawiera: tytuł, diagram, listę określeń (w nawiasach rozwiązania) i ewentualne uwagi.</p>
 </div>
 

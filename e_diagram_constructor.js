@@ -4,7 +4,7 @@
  * mode "kształt": a click cycles a cell outside --> white --> black, dragging paints
  * mode "litery": click a cell and type; letters are fixed for the solver (e_diagram_solver.js),
  *                which fills the remaining white cells with words from the database
- * mode "kropki": a click puts or removes a dot
+ * mode "kropki": a click puts or removes a dot (similarly for "krokiewki" and "kolorowe pole")
  *
  * nothing is kept between visits: reloading the page starts a new diagram
  *
@@ -34,7 +34,7 @@
     var stopButton = $('stop');
     var clearButton = $('clear_solution');
 
-    var d = blank(13, 9);      // the diagram: cells 0 outside, 1 white, 2 black; fixed letters; dots
+    var d = blank(13, 9);      // the diagram: cells 0 outside, 1 white, 2 black; fixed letters; dots, coloured fields, krokiewki; bars
     var solution = [];         // letters filled in by the solver
     var solvedWords = null;    // database index of the word of each slot (last solution)
     var cellEls = [];
@@ -56,9 +56,15 @@
             cols: cols, rows: rows,
             cells: new Array(n).fill(S.OUTSIDE),
             letters: new Array(n).fill(''),
-            dots: new Array(n).fill(0)
+            dots: new Array(n).fill(0),
+            shades: new Array(n).fill(0),   // coloured field
+            corners: new Array(n).fill(0),  // krokiewka: top and left side of a small square in the top-left corner
+            bars: new Array(n).fill(0)      // bar between fields: 1 on the right side, 2 on the bottom side (see e_diagram_solver.js)
         };
     }
+
+    // marks of white fields, one per mode
+    var MARKS = { dots: 'dots', shade: 'shades', corner: 'corners' };
 
     function isEmpty() {
         return d.cells.every(function (c) { return c === S.OUTSIDE; });
@@ -71,9 +77,27 @@
                 n.cells[y * cols + x] = d.cells[y * d.cols + x];
                 n.letters[y * cols + x] = d.letters[y * d.cols + x];
                 n.dots[y * cols + x] = d.dots[y * d.cols + x];
+                n.shades[y * cols + x] = d.shades[y * d.cols + x];
+                n.corners[y * cols + x] = d.corners[y * d.cols + x];
+                n.bars[y * cols + x] = d.bars[y * d.cols + x];
             }
         }
         d = n;
+        cleanBars();
+    }
+
+    // a bar stays only between two white fields
+    function cleanBars() {
+        for (var i = 0; i < d.cells.length; i++) {
+            var x = i % d.cols;
+            var white = d.cells[i] === S.WHITE;
+            if (!white || x + 1 >= d.cols || d.cells[i + 1] !== S.WHITE) {
+                d.bars[i] &= ~1;
+            }
+            if (!white || i + d.cols >= d.cells.length || d.cells[i + d.cols] !== S.WHITE) {
+                d.bars[i] &= ~2;
+            }
+        }
     }
 
     function fromRows(rows) {
@@ -94,7 +118,7 @@
         gridEl.style.setProperty('--cols', d.cols);
         var html = '';
         for (var i = 0; i < d.cells.length; i++) {
-            html += '<div class="cell" data-i="' + i + '"><span class="num"></span><span class="ch"></span></div>';
+            html += '<div class="cell" data-i="' + i + '"><span class="num"></span><span class="corner"></span><span class="ch"></span></div>';
         }
         gridEl.innerHTML = html;
         cellEls = Array.from(gridEl.children);
@@ -121,6 +145,12 @@
             var letter = d.letters[i] || solution[i] || '';
             el.className = 'cell' + (c === S.WHITE ? ' white' : c === S.BLACK ? ' black' : '')
                 + (c === S.WHITE && d.dots[i] ? ' dot' : '')
+                + (c === S.WHITE && d.shades[i] ? ' shade' : '')
+                + (c === S.WHITE && d.corners[i] ? ' corner' : '')
+                + (d.bars[i] & 1 ? ' bar_r' : '')
+                + (d.bars[i] & 2 ? ' bar_b' : '')
+                + (i % d.cols > 0 && d.bars[i - 1] & 1 ? ' bar_l' : '')
+                + (i >= d.cols && d.bars[i - d.cols] & 2 ? ' bar_t' : '')
                 + (inWord.has(i) && mode === 'letters' ? ' word' : '')
                 + (i === cursor && mode === 'letters' ? ' cursor' : '')
                 + (d.letters[i] ? ' fixed' : '');
@@ -137,11 +167,14 @@
     function help(lay) {
         var count = lay.slots.length;
         var words = count ? 'słów w diagramie: ' + count : 'brak słów (słowo to co najmniej dwa białe pola obok siebie)';
-        prompter.textContent = (mode === 'shape'
-            ? 'kliknij pole: puste → białe → czarne, lub przeciągnij, aby utworzyć ciąg danych pól | '
-            : mode === 'letters'
-                ? 'kliknij pole i pisz (kierunek ' + (across ? '→' : '↓') + ') | '
-                : 'kliknij białe pole, aby postawić albo usunąć kropkę; ') + words;
+        prompter.textContent = ({
+            shape: 'kliknij pole: puste → białe → czarne, lub przeciągnij, aby utworzyć ciąg danych pól | ',
+            letters: 'kliknij pole i pisz (kierunek ' + (across ? '→' : '↓') + ') | ',
+            dots: 'kliknij białe pole, aby postawić albo usunąć kropkę | ',
+            shade: 'kliknij białe pole, aby je pokolorować albo usunąć kolor | ',
+            corner: 'kliknij białe pole, aby postawić albo usunąć krokiewkę | ',
+            bars: 'kliknij przy krawędzi między dwoma białymi polami, aby postawić albo usunąć kreskę podziału | '
+        })[mode] + words;
     }
 
     // editing
@@ -156,7 +189,26 @@
         if (state !== S.WHITE) {
             d.letters[i] = '';
             d.dots[i] = 0;
+            d.shades[i] = 0;
+            d.corners[i] = 0;
+            cleanBars();
         }
+    }
+
+    // podział: a click near an edge between two white fields puts a bar there or takes it away
+    function toggleBar(i, event) {
+        var r = cellEls[i].getBoundingClientRect();
+        var fx = (event.clientX - r.left) / r.width;
+        var fy = (event.clientY - r.top) / r.height;
+        var edge = [[fx, -1, 0], [1 - fx, 1, 0], [fy, 0, -1], [1 - fy, 0, 1]].sort(function (a, b) { return a[0] - b[0]; })[0];
+        var x = i % d.cols + edge[1];
+        var y = Math.floor(i / d.cols) + edge[2];
+        var j = y * d.cols + x;
+        if (d.cells[i] !== S.WHITE || x < 0 || y < 0 || x >= d.cols || y >= d.rows || d.cells[j] !== S.WHITE) {
+            return;
+        }
+        d.bars[Math.min(i, j)] ^= edge[1] ? 1 : 2;
+        changed();
     }
 
     function cellAt(event) {
@@ -178,11 +230,14 @@
             painting = (d.cells[i] + 1) % 3;
             setCell(i, painting);
             changed();
-        } else if (mode === 'dots') {
+        } else if (MARKS[mode]) {
             if (d.cells[i] === S.WHITE) {
-                d.dots[i] = d.dots[i] ? 0 : 1;
+                var marks = d[MARKS[mode]];
+                marks[i] = marks[i] ? 0 : 1;
                 paint();
             }
+        } else if (mode === 'bars') {
+            toggleBar(i, event);
         } else {
             if (i === cursor) {
                 across = !across;
@@ -353,7 +408,15 @@
     }
 
     function stats() {
-        return 'sprawdzonych słów: ' + search.steps + ', ' + (spent / 1000).toFixed(1) + ' s';
+        return 'sprawdzonych słów: ' + search.steps + ', ' + (spent / 1000).toFixed(1) + ' s' + given();
+    }
+
+    // slots typed in whole whose words are not in the database: the solver takes them as they are
+    function given() {
+        return search.given.length ? '; spoza bazy: ' + search.given.map(function (k) {
+            var s = search.slots[k];
+            return s.cells.map(function (c) { return d.letters[c]; }).join('') + ' (' + s.number + ' ' + (s.across ? 'poziomo' : 'pionowo') + ')';
+        }).join(', ') : '';
     }
 
     function forgetSolution() {
@@ -392,6 +455,12 @@
         var lists = { true: [], false: [] };
         search.slots.forEach(function (s, k) {
             var i = words[k];
+            if (i < 0) {
+                // typed in whole, not in the database: the letters are already in the grid
+                lists[s.across].push({ n: s.number, word: s.cells.map(function (c) { return d.letters[c]; }).join('').toLowerCase(),
+                                       description: '', given: true });
+                return;
+            }
             var chars = Array.from(db.word[i]);
             s.cells.forEach(function (cell, p) {
                 var up = chars[p].toUpperCase();
@@ -406,8 +475,9 @@
             }
             part[1].sort(function (a, b) { return a.n - b.n; });
             return '<section><h3>' + part[0] + '</h3><ol>' + part[1].map(function (c) {
-                return '<li><span class="n">' + c.n + '.</span> <span class="w">' + escapeHtml(c.word) + '</span> &ndash; '
-                    + (c.description ? escapeHtml(c.description) : '<span class="dim">brak opisu</span>') + '</li>';
+                return '<li><span class="n">' + c.n + '.</span> <span class="w' + (c.given ? ' given' : '') + '">' + escapeHtml(c.word) + '</span> &ndash; '
+                    + (c.description ? escapeHtml(c.description)
+                        : '<span class="dim">' + (c.given ? 'spoza bazy' : 'brak opisu') + '</span>') + '</li>';
             }).join('') + '</ol></section>';
         }).join('');
         paint();
@@ -495,6 +565,11 @@
         return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
     }
 
+    // rows with anything but spaces
+    function used(rows) {
+        return rows.some(function (r) { return r.trim(); });
+    }
+
     // "...", one string per row, as in e_diagram_NNNN.html
     function rowsLiteral(rows) {
         return '"' + rows.join('" +\n"') + '";';
@@ -575,20 +650,32 @@
         var diagram = [];
         var dots = [];
         var numbers = [];
+        var shades = [];
+        var corners = [];
+        var bars = [];
         for (var yy = y0; yy <= y1; yy++) {
             var a = '';
             var b = '';
             var c = '';
+            var e = '';
+            var f = '';
+            var g = '';
             for (var xx = x0; xx <= x1; xx++) {
                 var k = yy * d.cols + xx;
                 var state = d.cells[k];
                 a += state === S.OUTSIDE ? '.' : state === S.BLACK ? ' ' : (d.letters[k] || solution[k] || '-');
                 b += state === S.WHITE && d.dots[k] ? '*' : ' ';
                 c += numbered && lay.numbers[k] ? '*' : ' ';
+                e += state === S.WHITE && d.shades[k] ? '*' : ' ';
+                f += state === S.WHITE && d.corners[k] ? '*' : ' ';
+                g += ' |_+'.charAt(d.bars[k] & 3);
             }
             diagram.push(a);
             dots.push(b);
             numbers.push(c);
+            shades.push(e);
+            corners.push(f);
+            bars.push(g);
         }
 
         var t = $('text_title').value.trim() || 'krzyżówka';
@@ -627,6 +714,9 @@
             + 'var diagram_dots =\n' + rowsLiteral(dots) + '\n\n'
             + 'var diagram_numbers = // OF COURSE it could be done automatically, but sometimes one needs only a part of numbering!\n'
             + rowsLiteral(numbers) + '\n\n'
+            + (used(shades) ? 'var diagram_shades = // coloured fields (grey)\n' + rowsLiteral(shades) + '\n\n' : '')
+            + (used(corners) ? 'var diagram_corners = // krokiewki (top and left side of a small square)\n' + rowsLiteral(corners) + '\n\n' : '')
+            + (used(bars) ? 'var diagram_bars = // bars between fields: "|" right side, "_" bottom side, "+" both\n' + rowsLiteral(bars) + '\n\n' : '')
             + DRAWING
             + '</script>\n\n'
             + clueSection
@@ -655,10 +745,23 @@
         '            continue;',
         '        }',
         '        context.strokeRect(2+i*30+p*i, 2+(t-1)*30+p*(t-1), 30+p, 30+p); // grid',
+        '        if (typeof diagram_shades != "undefined" && diagram_shades[offset] == "*") { // coloured fields',
+        '            context.fillStyle = "#d0d0d0";',
+        '            context.fillRect(p+i*30+p*i+2, p+(t-1)*30+p*(t-1)+2,  27,  27);',
+        '            context.fillStyle = "#000000";',
+        '        }',
+        '        var corner = typeof diagram_corners != "undefined" && diagram_corners[offset] == "*";',
+        '        if (corner) { // krokiewka: top and left side of a small square',
+        '            context.beginPath();',
+        '            context.moveTo(6+i*30+p*i, 17+(t-1)*30+p*(t-1));',
+        '            context.lineTo(6+i*30+p*i, 6+(t-1)*30+p*(t-1));',
+        '            context.lineTo(17+i*30+p*i, 6+(t-1)*30+p*(t-1));',
+        '            context.stroke();',
+        '        }',
         '        var n = diagram_numbers[offset];',
-        '        if (n == "*") { // numbers',
+        '        if (n == "*") { // numbers (inside a krokiewka if there is one)',
         '           context.font = "10px Arial";',
-        '           context.fillText(next_number++, 4+i*30+p*i, -20+t*30+p*t);',
+        '           context.fillText(next_number++, (corner ? 9 : 4)+i*30+p*i, (corner ? -16 : -20)+t*30+p*t);',
         '        }',
         '        if (c == " ") { // black fields',
         '            context.fillRect(p+i*30+p*i+2, p+(t-1)*30+p*(t-1)+2,  27,  27);',
@@ -672,6 +775,27 @@
         '            context.arc(29+i*30+p*i, -4+t*30+p*t, 2, 0, 2*Math.PI);',
         '            context.fill();',
         '            context.stroke();',
+        '        }',
+        '    }',
+        '}',
+        '',
+        'if (typeof diagram_bars != "undefined") { // bars between fields',
+        '    context.lineWidth = "4";',
+        '    for (var t = 1; t <= ym; t++) {',
+        '        for (var i = 0; i < xm; i++) {',
+        '            var bar = diagram_bars[i + (t - 1) * xm];',
+        '            if (bar == "|" || bar == "+") {',
+        '                context.beginPath();',
+        '                context.moveTo(2+(i+1)*30+p*(i+1), 2+(t-1)*30+p*(t-1));',
+        '                context.lineTo(2+(i+1)*30+p*(i+1), 2+t*30+p*t);',
+        '                context.stroke();',
+        '            }',
+        '            if (bar == "_" || bar == "+") {',
+        '                context.beginPath();',
+        '                context.moveTo(2+i*30+p*i, 2+t*30+p*t);',
+        '                context.lineTo(2+(i+1)*30+p*(i+1), 2+t*30+p*t);',
+        '                context.stroke();',
+        '            }',
         '        }',
         '    }',
         '}',

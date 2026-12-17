@@ -14,6 +14,7 @@
     --dim: #ccc;
     --rule: #000;
     --focus: var(--main);
+    --not-in-db: #d00; /* constructor: a word typed in whole that the database does not have */
 }
 
 html.contrast {
@@ -28,6 +29,7 @@ html.contrast {
     --dim: #aaa;
     --rule: #fff;
     --focus: #0ff;
+    --not-in-db: #ff4d4d;
 }
 
 /* the system's dark mode (unless the high-contrast theme is switched on) */
@@ -45,6 +47,7 @@ html.contrast {
         --dim: #6b6b6b;
         --rule: #777;
         --focus: var(--main);
+        --not-in-db: #ff6b6b;
     }
 }
 
