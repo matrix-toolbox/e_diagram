@@ -7,6 +7,9 @@
 <link rel="stylesheet" href="index.css">
 <script src="e_diagram_contrast.js"></script>
 <script src="e_diagram_DB_engine.js" defer></script>
+<script src="e_diagram_solver.js" defer></script>
+<script src="diagram/sd.js" defer></script>
+<script src="e_diagram_crossword.js" defer></script>
 <script src="index.js" defer></script>
 
 <div class="title_bar">
@@ -34,6 +37,12 @@
 <input type="submit" value="maska" name="search_m">
 <input type="submit" value="anagramy" name="search_a">
 <input type="submit" value="synonimy" name="search_s">
+<span class="separator" aria-hidden="true">&bull;</span>
+<select name="game" class="game_select main_color" aria-label="krzyżówka albo jolka">
+  <option value="" hidden selected>krzyżówka</option>
+  <option value="krzyzowka">krzyżówka</option>
+  <option value="jolka">jolka</option>
+</select>
 </form>
 <div class="nav_right">
 <input type="button" value="konstruktor" id="constructor_button" class="main_color" data-href="e_diagram_constructor.html">

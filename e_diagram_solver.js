@@ -6,24 +6,31 @@
  *     1 = white (takes a letter)
  *     2 = black
  *
- * a bar between two white cells (grid.bars, optional) splits words as a black cell does:
- * bars[c] & 1 = bar on the right side of cell c, bars[c] & 2 = bar on its bottom side
+ * a bar between two white cells splits words like a black cell (grid.bars)
+ * bars[c] & 1: a bar on the right side of cell c
+ * bars[c] & 2: a bar on its bottom side (grid.bars is optional)
  *
- * every horizontal or vertical run of at least two white cells, not split by a bar, is a slot for a word
+ * a slot for a word: a horizontal or vertical run of two or more white cells
+ * (not split by a bar)
  * letters typed into the grid are fixed
  * a slot whose letters are all typed in needs no word from the database:
- * when the database lacks it (a plural, a thematic word...) its letters stand as they are
+ * when the database lacks it (a plural, a thematic word...) its letters stay
  * a slot with only some letters typed in must match a word of the database
- * with options.revealedAll ("ujawniono wszystkie litery ...") the typed letters are all the letters of their kind in the diagram:
- * no other cell may get one of them --> so words with such a letter in an empty cell are left out
+ * options.revealedAll ("ujawniono wszystkie litery ...") means:
+ * the typed letters are all the letters of their kind in the diagram
+ * so no other cell may get one of them
+ * --> words with such a letter in an empty cell are left out
  *
  * the search fills one slot at a time
  * always the one with the fewest remaining candidates
- * after each word it narrows the candidates of every crossing slot with the letter-position bitmaps of e_diagram_DB_engine.js
+ * after each word it narrows the candidates of every crossing slot
+ * (with the letter-position bitmaps of e_diagram_DB_engine.js)
  * and backs out as soon as a crossing slot has none left
  * a word is never used twice
- * the search is a generator: it pauses at every solution (so "next" continues where it stopped)
- * and every few thousand steps (so the page can run it in short slices and stay responsive)
+ * the search is a generator: it pauses at every solution
+ * so "next" continues where it stopped
+ * it also pauses every few thousand steps
+ * so the page can run it in short slices and stay responsive
  *
  */
 (function (global) {
@@ -36,7 +43,7 @@
     var TICK = 'tick';
     var SOLUTION = 'solution';
     var OPEN = -1;  // slot not filled yet
-    var GIVEN = -2; // slot filled entirely with typed letters that are not a word of the database
+    var GIVEN = -2; // slot of typed letters only, not a word of the database
 
     // slots and numbering of a grid {cols, rows, cells, bars}
     // a cell gets a number when a slot starts there (reading order)
@@ -95,7 +102,9 @@
     }
 
     // candidate words of one length:
-    // allowed categories, optionally only words with a description, each spelling once (aba = Aba)
+    // allowed categories, optionally only words with a description
+    // and only the words options.accept(index) takes (when given)
+    // each spelling once (aba = Aba)
     function candidates(db, len, options) {
         var seen = new Set();
         var words = [];
@@ -104,7 +113,8 @@
         for (var k = 0; k < list.length; k++) {
             var i = list[k];
             if (options.categories.indexOf(db.category[i]) < 0
-                    || (options.described && !db.description[i])) {
+                    || (options.described && !db.description[i])
+                    || (options.accept && !options.accept(i))) {
                 continue;
             }
             var f = db.folded(i);
@@ -129,12 +139,12 @@
     }
 
     // prepare a search
-    // grid: {cols, rows, cells, letters}
-    // where letters[c] is a fixed letter or ''. options: {categories: [1], described, random, revealedAll}
+    // grid: {cols, rows, cells, letters}, letters[c] is a fixed letter or ''
+    // options: {categories: [1], described, random, revealedAll, accept}
     //
-    // returns {ok, message, slots, numbers, given, revealed, next(budgetMs), ...}
-    // given: the slots filled with typed letters that are not a word of the database
-    // revealed: the letters kept out of the empty cells (revealedAll), upper case, or []
+    // returns {ok, message, slots, numbers, given, revealed, next(budgetMs)}
+    // given: the slots of typed letters that are not a word of the database
+    // revealed: the letters kept out of the empty cells (upper case, or [])
     function create(db, grid, options) {
         var lay = layout(grid);
         var slots = lay.slots;
@@ -153,7 +163,7 @@
             }
         }
 
-        // "ujawniono wszystkie litery ...": the typed letters may not appear in any other cell
+        // "ujawniono wszystkie litery ...": no typed letter in any other cell
         var revealed = [];
         if (options.revealedAll) {
             revealed = Array.from(new Set(fixed.filter(Boolean))).sort(function (a, b) {
@@ -191,7 +201,8 @@
         // initial candidates: the fixed letters
         var domain = [];
         var count = new Int32Array(slots.length);
-        var assigned = new Int32Array(slots.length).fill(OPEN);  // candidate position per slot
+        // candidate position per slot
+        var assigned = new Int32Array(slots.length).fill(OPEN);
         for (var k = 0; k < slots.length; k++) {
             var s = slots[k];
             var pattern = s.cells.map(function (cell) { return fixed[cell]; });
@@ -230,7 +241,7 @@
             }
         }
 
-        var trail = [];                                        // slot, old bitmap, old count, ...
+        var trail = []; // slot, old bitmap, old count, ...
         var left = slots.length - result.given.length;
 
         function pick() {
@@ -348,7 +359,8 @@
         };
 
         // the current solution:
-        // per slot the database index of its word, -1 for a slot of typed letters not in the database
+        // per slot the database index of its word
+        // -1 for a slot of typed letters that are not in the database
         result.words = function () {
             return slots.map(function (s, k) {
                 return assigned[k] === GIVEN ? -1 : s.pool.words[assigned[k]];

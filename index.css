@@ -14,7 +14,7 @@
     --dim: #ccc;
     --rule: #000;
     --focus: var(--main);
-    --not-in-db: #d00; /* constructor: a word typed in whole that the database does not have */
+    --not-in-db: #d00; /* constructor: a typed word missing from the database */
 }
 
 html.contrast {
@@ -38,7 +38,7 @@ html.contrast {
         color-scheme: dark;
         --bg: #161616;
         --fg: #e4e4e4;
-        //--main: #c48dff; /* the violet of the dark theme (lighter, to read on dark) */
+        //--main: #c48dff; /* the violet of the dark theme (lighter) */
         --main: #49f;
         --prompter: #9a9a9a;
         --category-0: #2c2c2c;
@@ -81,7 +81,8 @@ a{color:var(--main);}
 .dim{color:var(--dim);}
 .invisible{cursor:auto;}
 
-/* blocks of 100 result lines: the browser skips laying out blocks that are off screen */
+/* blocks of 100 result lines:
+   the browser skips laying out blocks that are off screen */
 .rows {
     content-visibility: auto;
     contain-intrinsic-size: auto 1800px;
@@ -122,7 +123,7 @@ a{color:var(--main);}
     gap: 4px;
 }
 
-/* the title line: the high-contrast switch (a pictogram) sits at its right end;
+/* the title line: the high-contrast switch (a pictogram) sits at its right end
    the wrapper keeps the title's own margins as they were */
 
 .title_bar {
@@ -130,7 +131,7 @@ a{color:var(--main);}
 }
 
 .title_bar h1 {
-    padding-right: 48px;   /* room for the switch */
+    padding-right: 48px; /* room for the switch */
 }
 
 .contrast_switch {
@@ -172,7 +173,8 @@ html.contrast .nav_bar select {
     border: 2px solid #fff;
 }
 
-html.contrast .nav_bar input.main_color {
+html.contrast .nav_bar input.main_color,
+html.contrast .nav_bar select.main_color {
     color: var(--main);
 }
 
@@ -198,6 +200,7 @@ html.contrast :focus-visible {
     }
 
     .d_syllable_input,
+    .nav_bar form .game_select,
     .nav_bar form input[type="submit"],
     .nav_bar form input[type="button"] {
         flex: 1 1 auto;
@@ -253,3 +256,204 @@ html.contrast :focus-visible {
 }
 
 .obsolete { text-decoration: line-through; }
+
+/* the crossword ("krzyżówka", e_diagram_crossword.js) */
+
+#prompter.lines {
+    white-space: pre-line;
+}
+
+:root {
+    --cw-highlight: color-mix(in srgb, var(--main) 12%, var(--bg));
+    --cw-cursor: color-mix(in srgb, var(--main) 30%, var(--bg));
+}
+
+html.contrast {
+    --cw-highlight: #2b2b2b;
+    --cw-cursor: #555;
+}
+
+.cw {
+    text-align: left;
+}
+
+.cw_clue {
+    min-height: 1.4em;
+    color: var(--main);
+}
+
+.cw_main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 32px;
+}
+
+.cw_board {
+    position: relative;
+    max-width: 100%;
+    overflow-x: auto;
+    box-sizing: border-box;
+    padding: 8px; /* a white frame: the grid stands out */
+    background: #fff;
+}
+
+.cw_grid {
+    /* drawn like the diagram pages (diagram/e_diagram_*.html)
+       black lines and black squares on white paper in every theme
+       small numbers in the main colour */
+    --pitch: clamp(24px, calc((100vw - 40px) / var(--cols, 13)), 33px);
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 13), var(--pitch));
+    grid-auto-rows: var(--pitch);
+    width: max-content;
+    padding: 2px 0 0 2px;
+    background: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+.cw_cell {
+    position: relative;
+    box-sizing: border-box;
+    margin: -2px 0 0 -2px; /* borders overlap: one 2px line */
+    width: calc(var(--pitch) + 2px);
+    height: calc(var(--pitch) + 2px);
+    border: 2px solid #000;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.cw_cell.cw_black {
+    cursor: default;
+}
+
+.cw_cell.cw_black::before { /* a black square a little inside the lines */
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: #000;
+}
+
+.cw_cell.cw_word {
+    background: color-mix(in srgb, var(--main) 18%, #fff);
+}
+
+.cw_cell.cw_cursor {
+    background: color-mix(in srgb, var(--main) 42%, #fff);
+}
+
+.cw_num {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    font-family: Arial, sans-serif;
+    font-size: calc(var(--pitch) * 10 / 33);
+    line-height: 1;
+    color: var(--main);
+}
+
+/* the yellow of the contrast theme cannot be read on white */
+html.contrast .cw_num {
+    color: #000;
+}
+
+.cw_ch {
+    font-family: monospace;
+    font-size: calc(var(--pitch) * 16 / 33);
+    line-height: 1;
+    color: #000;
+}
+
+.cw_given .cw_ch { /* jolka: the revealed letters */
+    font-weight: bold;
+    color: var(--main);
+}
+
+/* the yellow of the contrast theme cannot be read on white */
+html.contrast .cw_given .cw_ch {
+    color: #000;
+}
+
+.cw_wrong .cw_ch {
+    color: #d00;
+    font-weight: bold;
+}
+
+.cw_shown .cw_ch {
+    color: #888;
+}
+
+.cw_input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+    pointer-events: none;
+}
+
+.cw_lists {
+    flex: 1 1 300px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 32px;
+}
+
+.cw_lists > div {
+    flex: 1 1 260px;
+}
+
+.cw_lists h3 {
+    margin: 0 0 .3em;
+    font-size: 1em;
+    color: var(--main);
+}
+
+.cw_lists ol {
+    margin: 0 0 1em;
+    padding-left: 2.4em;
+}
+
+.cw_lists li {
+    padding: 1px 4px;
+    cursor: pointer;
+}
+
+.cw_lists li.cw_on {
+    background: var(--cw-highlight);
+}
+
+.cw_mixed {
+    margin: 0 0 1em;
+    padding-left: 1.4em;
+}
+
+.cw_lists li.cw_done { /* jolka: a clue crossed out by the user */
+    text-decoration: line-through;
+    color: var(--prompter);
+}
+
+.cw_len {
+    color: var(--prompter);
+}
+
+.cw_answer {
+    font-family: monospace;
+    color: var(--main);
+}
+
+.cw_buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+

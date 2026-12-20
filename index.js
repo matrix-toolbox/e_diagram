@@ -1,11 +1,13 @@
 /*
  * e-diagram: crossword helper (client-side rewrite of the former index.php)
  *
- * every search runs in the browser on the word list from e_diagram_DB.js (see e_diagram_DB_engine.js)
+ * every search runs in the browser on the word list from e_diagram_DB.js
+ * (see e_diagram_DB_engine.js)
  * so the page works both from a web server and opened straight from disk
  *
- * the current search is kept in the address (#maska=--a--&sylaby=2, #anagramy=..., #synonimy=..., #info)
- * so results can be bookmarked and the back button works
+ * the current search is kept in the address:
+ * #maska=--a--&sylaby=2, #anagramy=..., #synonimy=..., #info, #krzyzowka, #jolka (the games of e_diagram_crossword.js)
+ * --> so results can be bookmarked and the back button works
  *
  */
 (function () {
@@ -14,10 +16,13 @@
     var DB = window.EDiagramDB;
 
     var LATIN_NOTE = ' znaków, np. <code>--a--</code> &rarr; maska musi mieć minimum jedną literę!';
-    var CHUNK = 100;                      // long result lists are split into blocks the browser may skip until scrolled to
+    // long result lists are split into blocks
+    // the browser may skip them until scrolled to
+    var CHUNK = 100;
     var LATIN = /^\p{Script=Latin}+$/u;   // PHP: /^[\p{Latin}]+$/u
     var CATEGORY_CLASS = ['d_category_0', 'd_category_1', 'd_category_2'];
-    var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info'];
+    var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info', 'krzyzowka', 'jolka'];
+    var GAMES = ['krzyzowka', 'jolka'];   // e_diagram_crossword.js
 
     function escapeHtml(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -32,7 +37,8 @@
     }
 
     // one result line (PHP: print_row):
-    // word, "a" (anagrams), "s" (synonyms, only for words that belong to a synonym class), description (plain text)
+    // word, "a" (anagrams), "s" (synonyms, only for words of a synonym class)
+    // and the description (plain text)
     function row(db, i) {
         var word = escapeHtml(db.word[i]);
         var description = escapeHtml(db.description[i]);
@@ -56,7 +62,7 @@
         return html;
     }
 
-    // mask search: "-" stands for any letter, the mask needs at least one letter
+    // mask search: "-" is any letter, the mask needs at least one letter
     function searchMask(db, input, syllables) {
         var chars = Array.from(input);
         if (!(LATIN.test(input.replace(/-/g, '')) && chars.length > 1)) {
@@ -201,8 +207,8 @@
     }
 
     function toHash(route) {
-        if (route.action === 'info') {
-            return '#info';
+        if (route.action === 'info' || GAMES.indexOf(route.action) >= 0) {
+            return '#' + route.action;
         }
         return '#' + route.action + '=' + encodeURIComponent(route.word)
             + (route.action === 'maska' && route.syllables ? '&sylaby=' + route.syllables : '');
@@ -225,6 +231,8 @@
     var prompter = document.getElementById('prompter');
     var content = document.getElementById('content');
     var BUTTONS = { search_m: 'maska', search_a: 'anagramy', search_s: 'synonimy', i: 'info' };
+    var gameSelect = form.elements.game;
+    gameSelect.value = '';   // a reload may bring back the last choice
     var pointerFine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
 
     var infoPage = document.getElementById('information').innerHTML;
@@ -240,12 +248,18 @@
         }
     }, function () {});
     var shown = 0;
+    var game = null; // the game being drawn or played (e_diagram_crossword.js)
 
     function show(route, focus) {
         var ticket = ++shown;
         current = route;
+        if (game) {
+            game.stop();
+            game = null;
+        }
+        prompter.classList.remove('lines');
         if (route) {
-            input.value = route.action === 'info' ? input.value : route.word;
+            input.value = route.action === 'info' || GAMES.indexOf(route.action) >= 0 ? input.value : route.word;
             select.value = route.action === 'maska' ? route.syllables : select.value;
         }
         if (!route) {
@@ -259,6 +273,19 @@
         database
             .then(function (db) {
                 if (ticket !== shown) {
+                    return;
+                }
+                if (GAMES.indexOf(route.action) >= 0) {
+                    window.scrollTo(0, 0);
+                    // the game's texts come in lines
+                    prompter.classList.add('lines');
+                    game = window.EDiagramCrossword.start(content, db, function (text) {
+                        if (ticket === shown) {
+                            prompter.textContent = text;
+                        }
+                    }, function () {
+                        navigate({ action: route.action, word: '', syllables: '' });
+                    }, route.action);
                     return;
                 }
                 var result = compute(db, route, infoPage);
@@ -287,6 +314,17 @@
             location.hash = hash;
         }
     }
+
+    // "krzyżówka" / "jolka": the select goes back to its title
+    // so that choosing the same game again starts a new one
+    gameSelect.addEventListener('change', function () {
+        var kind = gameSelect.value;
+        gameSelect.value = '';
+        gameSelect.blur();
+        if (kind) {
+            navigate({ action: kind, word: '', syllables: '' });
+        }
+    });
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();
