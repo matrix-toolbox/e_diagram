@@ -24084,7 +24084,7 @@ window.E_DIAGRAM_WORDS = // e-diagram word database, license CC BY-SA 4.0 (see L
 ["Isabelle",1,0,"1232","",1],
 ["Isadora",1,0,"1222","",1],
 ["isagogika",2,0,"12222","",4],
-["Isajew",2,0,"123","Aleskiej Isajew",1],
+["Isajew",2,0,"123","Aleksiej Isajew",1],
 ["Isambard",2,0,"134","",1],
 ["ISBN",1,0,"0","",4],
 ["Ischia",2,0,"24","wulkaniczna wyspa w pobliżu Neapolu",1],

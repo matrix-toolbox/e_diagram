@@ -131,14 +131,21 @@ a{color:var(--main);}
 }
 
 .title_bar h1 {
-    padding-right: 48px; /* room for the switch */
+    padding-right: 96px; /* room for the two pictograms */
 }
 
-.contrast_switch {
+/* the round pictograms at the right end of the title line:
+   a random main colour and the high-contrast switch */
+.title_tools {
     position: absolute;
     right: 0;
     top: 50%;
     transform: translateY(-50%);
+    display: flex;
+    gap: 2px;
+}
+
+.title_button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -153,6 +160,38 @@ a{color:var(--main);}
     font-size: 26px;
     line-height: 1;
     cursor: pointer;
+}
+
+/* the two pictograms are drawn here, not taken from a font
+   so they have the same size and height in every browser */
+.colour_dot::before,
+.contrast_dot::before {
+    content: "";
+    box-sizing: border-box;
+    width: .78em;
+    height: .78em;
+    border-radius: 50%;
+}
+
+/* a disc: a random main colour */
+.colour_dot::before {
+    background: currentColor;
+}
+
+/* a ring with its left half filled (like "◐"): the contrast switch */
+.contrast_dot::before {
+    border: 2px solid currentColor;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+.title_button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+/* a random main colour (the round pictogram), never in the contrast theme */
+html.random_main:not(.contrast) {
+    --main: var(--random-main);
 }
 
 /* high-contrast theme */
@@ -243,7 +282,7 @@ html.contrast :focus-visible {
         font-size: 16px;
     }
 
-    .contrast_switch {
+    .title_button {
         min-width: 44px;
         min-height: 44px;
     }
