@@ -6,10 +6,13 @@
 <title>e-diagram</title>
 <link rel="stylesheet" href="index.css">
 <script src="e_diagram_contrast.js"></script>
-<script src="e_diagram_db.js" defer></script>
+<script src="e_diagram_DB_engine.js" defer></script>
 <script src="index.js" defer></script>
 
+<div class="title_bar">
 <h1><a href="index.html">e-diagram</a></h1>
+<button type="button" id="contrast_switch" class="contrast_switch" aria-pressed="false" aria-label="wysoki kontrast" title="wysoki kontrast">&#9680;</button>
+</div>
 
 <hr>
 
@@ -31,15 +34,11 @@
 <input type="submit" value="maska" name="search_m">
 <input type="submit" value="anagramy" name="search_a">
 <input type="submit" value="synonimy" name="search_s">
-<span class="separator" aria-hidden="true">&bull;</span>
-<input type="button" value="konstruktor" id="constructor_button" class="main_color" data-href="e_diagram_constructor.html">
 </form>
 <div class="nav_right">
-<input type="button" value="kontrast" id="contrast_switch" class="contrast_switch main_color" aria-pressed="false" title="wysoki kontrast">
+<input type="button" value="konstruktor" id="constructor_button" class="main_color" data-href="e_diagram_constructor.html">
 <span class="separator" aria-hidden="true">&bull;</span>
 <input type="submit" value="instrukcja" name="i" class="main_color" form="search_form">
-<span class="separator" aria-hidden="true">&bull;</span>
-<input type="button" value="pełna wersja" id="full_button" class="main_color">
 </div>
 </div>
 
@@ -119,23 +118,24 @@
 
 <table id="e-diagram-history">
 <tr><th>wersja</th><th>opis</th><th>objętość bazy</th></tr>
-<tr><td>a.1.20261213</td><td>wersja publiczna wspierana przez Claude Opus 5.5</td><td>42k</td></tr>
-<tr><td>9.4.20240331</td><td>kolejne (zaplanowane) zarzucenie projektu na kilka lat &ndash; brak czasu na dalszy rozwój</td><td>42k</td></tr>
-<tr><td>9.3.20231007</td><td>mały kroczek na drodze do <a href="e_diagram_constructor.html#przyklad">automatycznego generowania diagramów</a> (cierpliwości, długo się generują...)</td><td>40k</td></tr>
-<tr><td>9.2.20180825</td><td>uproszczenie interfejsu (odebrano możliwość edycji bazy danych z poziomu przeglądarki)</td><td>39k</td></tr>
-<tr><td>9.1.20160126</td><td>refaktoryzacja kodu oraz bazy danych</td><td>35k</td></tr>
+<tr><td>11.0.0.20261220</td><td>pełna baza udostępniona na licencji <code><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank">CC BY-SA 4.0</a></code></td><td>75k</td></tr>
+<tr><td>10.1.0.20261213</td><td>wersja publiczna wspierana przez Claude Opus 5.5</td><td>42k</td></tr>
+<tr><td>09.4.0.20240331</td><td>kolejne (zaplanowane) zarzucenie projektu na kilka lat &ndash; brak czasu na dalszy rozwój</td><td>42k</td></tr>
+<tr><td>09.3.0.20231007</td><td>mały kroczek na drodze do <a href="e_diagram_constructor.html#przyklad">automatycznego generowania diagramów</a> <span class="obsolete">(cierpliwości, długo się generują...)</span></td><td>40k</td></tr>
+<tr><td>09.2.0.20180825</td><td>uproszczenie interfejsu (odebrano możliwość edycji bazy danych z poziomu przeglądarki)</td><td>39k</td></tr>
+<tr><td>09.1.0.20160126</td><td>refaktoryzacja kodu oraz bazy danych</td><td>35k</td></tr>
 <!-- 201511/12 "PEP" -->
-<tr><td>8.2.20130119</td><td>sylabizacja</td><td>24k</td></tr>
-<tr><td>8.1.20121202</td><td>udostępniono możliwość edycji bazy danych z poziomu przeglądarki</td><td>23k</td></tr>
-<tr><td>7.1.2007</td><td>projekt wystawiony na serwerze <code>CHAOS</code> po śmierci <code>FLUX</code>-a</td><td>22k</td></tr>
-<tr><td>6.1.20060611</td><td>projekt wystawiony na serwerze <code>FLUX</code><br><img src='e_diagram_v6.1.2006.png' alt='6.1.2006'></td><td>20k</td></tr>
-<tr><td>5.3.2004</td><td>prosty generator diagramów jako <code>Java</code> aplet &ndash; eksperyment szybko zarzucony</br><img src='e_diagram_v5.3.2004.png' alt='5.3.2004'></td><td>10k</td></tr>
+<tr><td>08.2.0.20130119</td><td>sylabizacja</td><td>24k</td></tr>
+<tr><td>08.1.0.20121202</td><td>udostępniono możliwość edycji bazy danych z poziomu przeglądarki</td><td>23k</td></tr>
+<tr><td>07.1.0.2007</td><td>projekt wystawiony na serwerze <code>CHAOS</code> po śmierci <code>FLUX</code>-a</td><td>22k</td></tr>
+<tr><td>06.1.0.20060611</td><td>projekt wystawiony na serwerze <code>FLUX</code><br><img src='e_diagram_v6.1.2006.png' alt='6.1.2006'></td><td>20k</td></tr>
+<tr><td>05.3.0.2004</td><td>prosty generator diagramów jako <code>Java</code> aplet &ndash; eksperyment szybko zarzucony</br><img src='e_diagram_v5.3.2004.png' alt='5.3.2004'></td><td>10k</td></tr>
 <!-- 20040101.2245.331 IM : mask("*a*a----a*") -->
-<tr><td>4.3.2003</td><td>prosty generator diagramów pod <code>M$ wXP</code><br><img src='e_diagram_v4.3.2003.png' alt='4.3.2003'></td><td>10k</td></tr>
-<tr><td>3.0.20021229</td><td>interface okienkowy w <code>C++</code> pod <code>M$ w98/2k</code> (<code>cdb</code> to chyba <code>Crossword Data Base</code>)<br><img src='e_diagram_v3.0.2002.png' alt='3.0.2002'></td><td>10k</td></tr>
-<tr><td>2.1.2001</td><td>kod w <code>C</code> uruchamiany z linii komend pod <code>LINUX</code>-em</td><td>10k</td></tr>
-<tr><td>1.3.1998</td><td>pierwsza wersja w <code>Q-BASIC</code> i pierwsza baza danych w pliku tekstowym &ndash; kod zaginął...</td><td>10k</td></tr>
-<tr><td>0.0.1994</td><td>&quot;Uwaga! Mięczaki kostnieją!&quot; (Andrzej Roś)</td><td>0</td></tr>
+<tr><td>04.3.0.2003</td><td>prosty generator diagramów pod <code>M$ wXP</code><br><img src='e_diagram_v4.3.2003.png' alt='4.3.2003'></td><td>10k</td></tr>
+<tr><td>03.0.0.20021229</td><td>interface okienkowy w <code>C++</code> pod <code>M$ w98/2k</code> (<code>cdb</code> to chyba <code>Crossword Data Base</code>)<br><img src='e_diagram_v3.0.2002.png' alt='3.0.2002'></td><td>10k</td></tr>
+<tr><td>02.1.0.2001</td><td>kod w <code>C</code> uruchamiany z linii komend pod <code>LINUX</code>-em</td><td>10k</td></tr>
+<tr><td>01.3.0.1998</td><td>pierwsza wersja w <code>Q-BASIC</code> i pierwsza baza danych w pliku tekstowym &ndash; kod zaginął...</td><td>10k</td></tr>
+<tr><td>00.0.0.1994</td><td>&quot;Uwaga! Mięczaki kostnieją!&quot; (Andrzej Roś)</td><td>0</td></tr>
 </table>
 
 <!--hr>
@@ -345,7 +345,7 @@
 
 <hr>
 
-<p>2023 &bull; 10 &bull; 07 &bull; <a href="https://matrix-toolbox.github.io/">wojciech bruzda</a></p>
+<p>2026 &bull; 12 &bull; 20 &bull; <a href="https://matrix-toolbox.github.io/">wojciech bruzda</a></p>
 
 <!--
 

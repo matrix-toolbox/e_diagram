@@ -17,7 +17,7 @@
  *
  * the search fills one slot at a time
  * always the one with the fewest remaining candidates
- * after each word it narrows the candidates of every crossing slot with the letter-position bitmaps of e_diagram_db.js
+ * after each word it narrows the candidates of every crossing slot with the letter-position bitmaps of e_diagram_DB_engine.js
  * and backs out as soon as a crossing slot has none left
  * a word is never used twice
  * the search is a generator: it pauses at every solution (so "next" continues where it stopped)

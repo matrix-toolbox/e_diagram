@@ -1,7 +1,7 @@
 /*
  * e-diagram: crossword helper (client-side rewrite of the former index.php)
  *
- * every search runs in the browser on the word list from e_diagram_words.js (see e_diagram_db.js)
+ * every search runs in the browser on the word list from e_diagram_DB.js (see e_diagram_DB_engine.js)
  * so the page works both from a web server and opened straight from disk
  *
  * the current search is kept in the address (#maska=--a--&sylaby=2, #anagramy=..., #synonimy=..., #info)
@@ -26,26 +26,9 @@
     }
 
     // the start message, with the word lengths actually present in the data
-    var KEY = DB.keyFromAddress(); // the key of the full database, when the link carries one
-
-    function withKey(hash) {
-        return KEY ? hash + (hash.length > 1 ? '&' : '') + 'key=' + encodeURIComponent(KEY) : hash;
-    }
-
-    // "public version: X of Y words" or why the key did not open the full database
-    function edition(db) {
-        if (!db || db.full) {
-            return '';
-        }
-        var size = db.size + ' z ' + db.total + ' słów';
-        return db.unlockError
-            ? ' (nie udało się otworzyć pełnej bazy: ' + escapeHtml(db.unlockError) + '; wersja publiczna: ' + size + ')'
-            : ' (wersja publiczna: ' + size + ')';
-    }
-
     function promptDefault(db) {
         return 'wpisz słowo lub maskę o długości od ' + (db ? db.minLength : 2) + ' do '
-            + (db ? db.maxLength : 25) + LATIN_NOTE + edition(db);
+            + (db ? db.maxLength : 25) + LATIN_NOTE;
     }
 
     // one result line (PHP: print_row):
@@ -169,7 +152,7 @@
         var words = t.content.getElementById('d_count_words');
         var described = t.content.getElementById('d_count_described');
         if (words) {
-            words.textContent = db.full ? db.size : db.size + ' (wersja publiczna vs. pełna baza: ' + db.total + ')';
+            words.textContent = db.size;
         }
         if (described) {
             described.textContent = db.described;
@@ -179,12 +162,6 @@
         if (min && max) {
             min.textContent = db.minLength;
             max.textContent = db.maxLength;
-        }
-        if (KEY) {   // links to the constructor keep the key
-            t.content.querySelectorAll('a[href^="e_diagram_constructor.html"]').forEach(function (a) {
-                var parts = a.getAttribute('href').split('#');
-                a.setAttribute('href', parts[0] + withKey('#' + (parts[1] || '')));
-            });
         }
         return { prompter: 'instrukcja', content: t.innerHTML };
     }
@@ -225,10 +202,10 @@
 
     function toHash(route) {
         if (route.action === 'info') {
-            return withKey('#info');
+            return '#info';
         }
-        return withKey('#' + route.action + '=' + encodeURIComponent(route.word)
-            + (route.action === 'maska' && route.syllables ? '&sylaby=' + route.syllables : ''));
+        return '#' + route.action + '=' + encodeURIComponent(route.word)
+            + (route.action === 'maska' && route.syllables ? '&sylaby=' + route.syllables : '');
     }
 
     window.EDiagram = {
@@ -252,11 +229,7 @@
 
     var infoPage = document.getElementById('information').innerHTML;
     var constructorButton = document.getElementById('constructor_button');
-    var database = DB.load(KEY);
-    if (KEY) {   // the title link and the constructor keep the key
-        document.querySelector('h1 a').setAttribute('href', 'index.html' + withKey('#'));
-        constructorButton.dataset.href = 'e_diagram_constructor.html' + withKey('#');
-    }
+    var database = DB.load();
     var loaded = null;
     var current = null;
     database.then(function (db) {
@@ -337,25 +310,6 @@
         if (event.button === 1) {
             openConstructor(event, true);
         }
-    });
-
-    // "pełna wersja" --> whether the full database is open (it opens with the link index.html#key=...)
-    document.getElementById('full_button').addEventListener('click', function () {
-        var ticket = ++shown;
-        current = null;
-        content.innerHTML = '';
-        database.then(function (db) {
-            if (ticket !== shown) {
-                return;
-            }
-            var size = db.total + ' słów';
-            prompter.innerHTML = db.full
-                ? 'pełna wersja: baza została pomyślnie odszyfrowana (' + size + ')'
-                : (KEY ? 'pełna wersja: nieprawidłowy klucz! proszę podać poprawny klucz'
-                    : 'pełna wersja: proszę podać klucz')
-                    + ' &ndash; adres strony z dopiskiem <code>#key=...</code>'
-                    + ' (teraz działa wersja publiczna: ' + db.size + ' z ' + size + ')';
-        });
     });
 
     content.addEventListener('click', function (event) {

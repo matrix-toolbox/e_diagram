@@ -1,15 +1,41 @@
 # e-diagram
 
-A word database designed to help solve and create crosswords: searching for words by pattern (including syllable count), finding anagrams and synonyms and constructing rectangular crossword grids.
+A word database designed to help solve and create crosswords: searching for words by pattern (optionally with a given number of syllables), finding anagrams and synonyms, and constructing rectangular crossword grids.
 
-The service was originally hosted at [chaos](https://chaos.if.uj.edu.pl/~wojtek/e_diagram) (2007 - ...) and at one point it even had its own domain...
+The service was originally hosted at [chaos](https://chaos.if.uj.edu.pl/~wojtek/e_diagram) (2007 - ...), and at one point it even had its own domain...
 
-Before the AI era, the project had been continuously developed since 1994 as a "one-man vision". More about its history can be found in the [instrukcje](https://matrix-toolbox.github.io/e_diagram/#info) section after launching the application.
+Before the AI era, the project had been developed continuously since 1994 as a "one-man vision". More about its history can be found in the [instrukcja](https://matrix-toolbox.github.io/e_diagram/#info) section of the application.
 
 ![e_diagram](e_diagram.png)
 
 Due to the nature of the project, both the interface and the database itself are in Polish. Only the code comments and this description are in English.
 
-The current version runs entirely in a web browser (HTML, JavaScript, CSS), either on a web server or locally. Only a portion of the database is publicly accessible (11% of the words of each length). The full database, stored in encrypted form, can be unlocked using a key: index.html#key=...
+The current version runs entirely in a web browser (HTML, JavaScript, CSS), either from a web server or locally.
 
-Please do not try to crack it. Nowadays, there are more worthwhile things to break... :)
+## Database
+
+The whole word database is public: [e_diagram_DB.js](e_diagram_DB.js) is a JavaScript file containing a plain JSON document with one word per line, in alphabetical order. Every entry has six fields, as in the former SQL database:
+
+| field | meaning |
+|---|---|
+| `d_word` | the word |
+| `d_category` | 0 = vulgar, 1 = common, 2 = specialist or rare (the choice is subjective) |
+| `d_class` | synonym group: words with the same number are synonyms (0 = none) |
+| `d_syllable_pattern` | the number of letters in each syllable, e.g. telewizor &rarr; `2223`; `0` = not divided (mostly words of foreign origin) |
+| `d_description` | a short description in Polish (often empty) |
+| `d_author` | the author of the entry: 1 = me, 3 = Ania and R., 4 = me and Claude |
+
+The database was built by hand over many years. The first main source was my own memory (Polish is the language I know best). Next, I used the "INFORMATOR"s from Rozrywka (countless of them...), the Popularna Encyklopedia Powszechna (Fogra, 1994 - 1998), Wikipedia and the Internet. The first 40000 words were divided into syllables by hand (by me and R. around 2013). The next 30000 words, which had been waiting patiently since 2023 to be reformatted, were finally divided into syllables with the help of Claude.
+
+Special thanks to Ania, Goga and R. (in alphabetical order).
+
+## License
+
+- The code (HTML, JavaScript, CSS and scripts, apart from the data below) is licensed under the GNU General Public License v3.0, see [LICENSE](LICENSE).
+- The word database [e_diagram_DB.js](e_diagram_DB.js) and the crosswords in [diagram](diagram) (images, grids and puzzle pages) are licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0), see [LICENSE-DATA](LICENSE-DATA).
+
+When you use the database, please credit it as: *e-diagram, Wojciech Bruzda, https://github.com/matrix-toolbox/e_diagram, CC BY-SA 4.0*. Changed versions of the data must be shared under the same license.
+
+---
+
+![e-diagram: words by first letter and category](histogram.png)

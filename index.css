@@ -122,9 +122,36 @@ a{color:var(--main);}
     gap: 4px;
 }
 
+/* the title line: the high-contrast switch (a pictogram) sits at its right end;
+   the wrapper keeps the title's own margins as they were */
+
+.title_bar {
+    position: relative;
+}
+
+.title_bar h1 {
+    padding-right: 48px;   /* room for the switch */
+}
+
 .contrast_switch {
-    flex: none;
-    margin-left: auto;
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--main);
+    font-family: sans-serif;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
 }
 
 /* high-contrast theme */
@@ -213,9 +240,16 @@ html.contrast :focus-visible {
         font-size: 16px;
     }
 
+    .contrast_switch {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
 
     #content input.display {
         min-width: 32px;
         min-height: 32px;
     }
 }
+
+.obsolete { text-decoration: line-through; }

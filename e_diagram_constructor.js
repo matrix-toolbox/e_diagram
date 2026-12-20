@@ -47,8 +47,6 @@
     var running = false;
     var found = 0;
     var spent = 0;
-    var notice = '';            // what the status line says when idle (public version)
-    var noticeProblem = false;
 
     function blank(cols, rows) {
         var n = cols * rows;
@@ -428,7 +426,7 @@
             solution = [];
             clues.innerHTML = '';
         }
-        setStatus(notice, noticeProblem);
+        setStatus('');
         buttons();
     }
 
@@ -835,27 +833,17 @@
     document.querySelectorAll('.save input[type="text"], .save textarea').forEach(function (field) {
         field.value = '';
     });
-    var key = DB.keyFromAddress(); // the key of the full database (provided in the link)
-    var keyHash = key ? '#key=' + encodeURIComponent(key) : '';
     if (/^#przyklad\b/.test(location.hash)) {
         d = fromRows(EXAMPLE);
-        history.replaceState(null, '', location.pathname + location.search + keyHash);
-    }
-    if (key) {
-        document.querySelector('h1 a').setAttribute('href', 'index.html' + keyHash);
+        history.replaceState(null, '', location.pathname + location.search);
     }
     build();
     setMode('shape');
     buttons();
     setStatus('wczytywanie bazy słów...');
-    DB.load(key).then(function (loaded) {
+    DB.load().then(function (loaded) {
         db = loaded;
-        var size = db.size + ' z ' + db.total + ' słów';
-        notice = db.full ? '' : db.unlockError
-            ? 'nie udało się otworzyć pełnej bazy: ' + db.unlockError + '; rozwiązywanie korzysta z wersji publicznej (' + size + ')'
-            : 'wersja publiczna bazy: ' + size + ' - rozwiązywanie korzysta tylko z tej części!';
-        noticeProblem = !!db.unlockError;
-        setStatus(notice, noticeProblem);
+        setStatus('');
         buttons();
     }, function (error) {
         setStatus('nie udało się wczytać bazy danych: ' + error.message, true);
