@@ -14,6 +14,8 @@
  * a slot whose letters are all typed in needs no word from the database:
  * when the database lacks it (a plural, a thematic word...) its letters stand as they are
  * a slot with only some letters typed in must match a word of the database
+ * with options.revealedAll ("ujawniono wszystkie litery ...") the typed letters are all the letters of their kind in the diagram:
+ * no other cell may get one of them --> so words with such a letter in an empty cell are left out
  *
  * the search fills one slot at a time
  * always the one with the fewest remaining candidates
@@ -128,14 +130,15 @@
 
     // prepare a search
     // grid: {cols, rows, cells, letters}
-    // where letters[c] is a fixed letter or ''. options: {categories: [1], described, random}
+    // where letters[c] is a fixed letter or ''. options: {categories: [1], described, random, revealedAll}
     //
-    // returns {ok, message, slots, numbers, given, next(budgetMs), ...}
+    // returns {ok, message, slots, numbers, given, revealed, next(budgetMs), ...}
     // given: the slots filled with typed letters that are not a word of the database
+    // revealed: the letters kept out of the empty cells (revealedAll), upper case, or []
     function create(db, grid, options) {
         var lay = layout(grid);
         var slots = lay.slots;
-        var result = { ok: true, message: '', slots: slots, numbers: lay.numbers, given: [], steps: 0, solutions: 0, done: false };
+        var result = { ok: true, message: '', slots: slots, numbers: lay.numbers, given: [], revealed: [], steps: 0, solutions: 0, done: false };
         if (!slots.length) {
             result.ok = false;
             result.message = 'diagram nie ma żadnego miejsca na słowo (co najmniej dwa białe pola obok siebie)';
@@ -148,6 +151,15 @@
             if (grid.cells[c] === WHITE && grid.letters[c]) {
                 fixed[c] = DB.foldChar(grid.letters[c]);
             }
+        }
+
+        // "ujawniono wszystkie litery ...": the typed letters may not appear in any other cell
+        var revealed = [];
+        if (options.revealedAll) {
+            revealed = Array.from(new Set(fixed.filter(Boolean))).sort(function (a, b) {
+                return a.localeCompare(b, 'pl');
+            });
+            result.revealed = revealed.map(function (ch) { return ch.toUpperCase(); });
         }
 
         var byLength = new Map();
@@ -185,6 +197,23 @@
             var pattern = s.cells.map(function (cell) { return fixed[cell]; });
             domain[k] = s.pool.index.match(pattern);
             count[k] = DB.countBits(domain[k]);
+            var before = count[k];
+            if (revealed.length && before) {
+                // no revealed letter in an empty cell of this slot
+                pattern.forEach(function (letter, p) {
+                    if (!letter) {
+                        revealed.forEach(function (ch) {
+                            var bits = s.pool.index.at(p, ch);
+                            if (bits) {
+                                for (var q = 0; q < bits.length; q++) {
+                                    domain[k][q] &= ~bits[q];
+                                }
+                            }
+                        });
+                    }
+                });
+                count[k] = DB.countBits(domain[k]);
+            }
             if (!count[k] && pattern.every(Boolean)) {
                 // its crossing slots already have these letters as fixed ones
                 assigned[k] = GIVEN;
@@ -192,9 +221,11 @@
             } else if (!count[k]) {
                 result.ok = false;
                 result.message = 'brak słowa dla ' + s.number + ' ' + (s.across ? 'poziomo' : 'pionowo')
-                    + ' (' + s.length + ' liter' + (s.cells.some(function (cell) { return fixed[cell]; })
+                    + ' (' + s.length + ' ' + (s.length % 10 >= 2 && s.length % 10 <= 4 && (s.length % 100 < 12 || s.length % 100 > 14) ? 'litery' : 'liter')
+                    + (s.cells.some(function (cell) { return fixed[cell]; })
                         ? ', wzór ' + s.cells.map(function (cell) { return fixed[cell] ? fixed[cell].toUpperCase() : '-'; }).join('')
-                        : '') + ')';
+                        : '')
+                    + (before ? ', bez liter ' + result.revealed.join(', ') + ' w pustych polach' : '') + ')';
                 return result;
             }
         }

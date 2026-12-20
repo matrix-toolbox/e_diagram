@@ -281,6 +281,11 @@ html.contrast {
     text-align: justify;
 }
 
+.help summary {
+    color: var(--main);
+    cursor: pointer;
+}
+
 @media (max-width: 640px) {
     .help {
         text-align: left;

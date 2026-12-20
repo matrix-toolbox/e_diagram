@@ -33,6 +33,8 @@
     var nextButton = $('next');
     var stopButton = $('stop');
     var clearButton = $('clear_solution');
+    var revealedLabelEl = $('revealed_label');
+    var revealedText = $('revealed_text');
 
     var d = blank(13, 9);      // the diagram: cells 0 outside, 1 white, 2 black; fixed letters; dots, coloured fields, krokiewki; bars
     var solution = [];         // letters filled in by the solver
@@ -160,6 +162,22 @@
             input.style.top = cellEls[cursor].offsetTop + 'px';
         }
         help(lay);
+        revealedLabel();
+    }
+
+    // "ujawniono wszystkie litery ...": the option's label names the letters typed in the diagram
+    // (case and foreign accents aside, as the solver compares them)
+    function revealedLabel() {
+        var seen = new Set();
+        for (var i = 0; i < d.letters.length; i++) {
+            if (d.cells[i] === S.WHITE && d.letters[i]) {
+                seen.add(DB.foldChar(d.letters[i]).toUpperCase());
+            }
+        }
+        var letters = Array.from(seen).sort(function (a, b) { return a.localeCompare(b, 'pl'); });
+        revealedText.textContent = letters.length ? 'ujawniono wszystkie litery: ' + letters.join(', ')
+            : 'ujawniono wszystkie wpisane litery (w diagramie nie ma teraz żadnej)';
+        revealedLabelEl.classList.toggle('dim', !letters.length);
     }
 
     function help(lay) {
@@ -216,6 +234,17 @@
     }
 
     gridEl.addEventListener('pointerdown', function (event) {
+        if (event.button === 2) {   // right click: the cell becomes black (in every mode)
+            var b = cellAt(event);
+            if (b >= 0) {
+                event.preventDefault();
+                if (d.cells[b] !== S.BLACK) {
+                    setCell(b, S.BLACK);
+                    changed();
+                }
+            }
+            return;
+        }
         if (event.button > 0) {
             return;
         }
@@ -244,6 +273,11 @@
             paint();
             input.focus({ preventScroll: true });
         }
+    });
+
+    // no context menu over the grid: the right button makes black cells
+    gridEl.addEventListener('contextmenu', function (event) {
+        event.preventDefault();
     });
 
     gridEl.addEventListener('pointermove', function (event) {
@@ -406,7 +440,8 @@
     }
 
     function stats() {
-        return 'sprawdzonych słów: ' + search.steps + ', ' + (spent / 1000).toFixed(1) + ' s' + given();
+        return 'sprawdzonych słów: ' + search.steps + ', ' + (spent / 1000).toFixed(1) + ' s' + given()
+            + (search.revealed.length ? '; bez liter ' + search.revealed.join(', ') + ' w pustych polach' : '');
     }
 
     // slots typed in whole whose words are not in the database: the solver takes them as they are
@@ -436,7 +471,8 @@
                 return Number(c.value);
             }),
             described: $('described').checked,
-            random: $('random').checked
+            random: $('random').checked,
+            revealedAll: $('revealed_all').checked
         };
     }
 
