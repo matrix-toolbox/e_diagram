@@ -6,7 +6,9 @@
  * so the page works both from a web server and opened straight from disk
  *
  * the current search is kept in the address:
- * #maska=--a--&sylaby=2, #anagramy=..., #synonimy=..., #info, #krzyzowka, #jolka (the games of e_diagram_crossword.js)
+ * #maska=--a--&sylaby=2, #anagramy=..., #synonimy=..., #info
+ * #krzyzowka, #jolka (the games of e_diagram_crossword.js)
+ * #25liter (the letter game of e_diagram_25liter.js)
  * --> so results can be bookmarked and the back button works
  *
  */
@@ -21,8 +23,9 @@
     var CHUNK = 100;
     var LATIN = /^\p{Script=Latin}+$/u;   // PHP: /^[\p{Latin}]+$/u
     var CATEGORY_CLASS = ['d_category_0', 'd_category_1', 'd_category_2'];
-    var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info', 'krzyzowka', 'jolka'];
-    var GAMES = ['krzyzowka', 'jolka'];   // e_diagram_crossword.js
+    var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info', 'krzyzowka', 'jolka', '25liter'];
+    // e_diagram_crossword.js and e_diagram_25liter.js
+    var GAMES = ['krzyzowka', 'jolka', '25liter'];
 
     function escapeHtml(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -257,7 +260,7 @@
             game.stop();
             game = null;
         }
-        prompter.classList.remove('lines');
+        prompter.classList.remove('lines', 'problem');
         if (route) {
             input.value = route.action === 'info' || GAMES.indexOf(route.action) >= 0 ? input.value : route.word;
             select.value = route.action === 'maska' ? route.syllables : select.value;
@@ -279,13 +282,19 @@
                     window.scrollTo(0, 0);
                     // the game's texts come in lines
                     prompter.classList.add('lines');
-                    game = window.EDiagramCrossword.start(content, db, function (text) {
+                    // problem --> a warning (in red)
+                    var say = function (text, problem) {
                         if (ticket === shown) {
                             prompter.textContent = text;
+                            prompter.classList.toggle('problem', !!problem);
                         }
-                    }, function () {
+                    };
+                    var again = function () {
                         navigate({ action: route.action, word: '', syllables: '' });
-                    }, route.action);
+                    };
+                    game = route.action === '25liter'
+                        ? window.EDiagram25.start(content, db, say, again)
+                        : window.EDiagramCrossword.start(content, db, say, again, route.action);
                     return;
                 }
                 var result = compute(db, route, infoPage);
