@@ -319,7 +319,7 @@
                 + '<input type="button" data-do="clear" value="wyczyść">'
                 + '<input type="button" data-do="pass" value="pas">'
                 + '<input type="button" class="main_color" data-do="new" value="nowa gra">'
-                + '<input type="button" data-do="rules" value="zasady gry">'
+                + '&bull; <input type="button" data-do="rules" value="zasady gry">'
                 + '</p><div class="l25_rules" hidden><ul>'
                 + RULES.map(function (r) { return '<li>' + escapeHtml(r) + '</li>'; }).join('')
                 + '</ul></div><div class="cw_main"><div class="l25_board"><div class="l25_grid">';
