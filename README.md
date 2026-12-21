@@ -6,6 +6,8 @@ The service was originally hosted at [chaos](https://chaos.if.uj.edu.pl/~wojtek/
 
 Before the AI era, the project had been developed continuously since 1994 as a "one-man vision". More about its history can be found in the [instrukcja](https://matrix-toolbox.github.io/e_diagram/#info) section of the application.
 
+Special thanks to Ania, Goga and R. (in alphabetical order).
+
 ![e_diagram](e_diagram.png)
 
 Due to the nature of the project, both the interface and the database itself are in Polish. Only the code comments and this description are in English.
@@ -23,11 +25,12 @@ The whole word database is public: [e_diagram_DB.js](e_diagram_DB.js) is a JavaS
 | `d_class` | synonym group: words with the same number are synonyms (0 = none) |
 | `d_syllable_pattern` | the number of letters in each syllable, e.g. telewizor &rarr; `2223`; `0` = not divided (mostly words of foreign origin) |
 | `d_description` | a short description in Polish (often empty) |
-| `d_author` | the author of the entry: 1 = me, 3 = Ania and R., 4 = me and Claude |
+| `d_author` | the author of the entry: 1 = me, 2 = Ania and R., 3 = Goga, 4 = me and Claude |
+
+<sub>Ania and R. worked on plain-text files that I later merged into the database myself, so their entries are counted under 1. Goga apparently edited only 99 entries, but her contribution was also obscured by technical issues.</sub>
 
 The database was built by hand over many years. The first main source was my own memory (Polish is the language I know best). Next, I used the "INFORMATOR"s from Rozrywka (countless of them...), the Popularna Encyklopedia Powszechna (Fogra, 1994 - 1998), Wikipedia and the Internet. The first 40000 words were divided into syllables by hand (by me and R. around 2013). The next 30000 words, which had been waiting patiently since 2023 to be reformatted, were finally divided into syllables with the help of Claude.
 
-Special thanks to Ania, Goga and R. (in alphabetical order).
 
 ## License
 
