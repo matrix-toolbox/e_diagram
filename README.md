@@ -8,8 +8,12 @@ Before the AI era, the project had been developed continuously since 1994 as a "
 
 Special thanks to Ania, Goga and R. (in alphabetical order).
 
-| [e-diagram](https://matrix-toolbox.github.io/e_diagram/index.html) have fun! |
+<div align="center">
+
+| [e-diagram](https://matrix-toolbox.github.io/e_diagram/index.html) - have fun! |
 |:---:|
+
+</div>
 
 <p align="center"><img src="e_diagram.png" alt="e_diagram"></p>
 
