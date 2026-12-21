@@ -140,6 +140,7 @@
         var jolka = kind === 'jolka';
         var stopped = false;
         var timer = 0;
+        var frame = 0;
         var list = shuffle(diagrams());
         var tries = 0;
         box.innerHTML = '';
@@ -152,6 +153,16 @@
             timer = setTimeout(f, 0);
         }
 
+        // runs 'work' after the browser has drawn the page
+        // --> a status text set just before is on the screen during the work
+        // (requestAnimationFrame runs before drawing, the timeout after it)
+        function afterPaint(work) {
+            frame = requestAnimationFrame(function () {
+                later(work);
+            });
+        }
+
+        // the status text first, the search after it is shown
         function attempt() {
             if (stopped) {
                 return;
@@ -162,11 +173,20 @@
             }
             var item = list[tries++];
             say('losuję diagram i szukam słów z opisami... (próba ' + tries + ')');
-            var search = S.create(db, item.grid, Object.assign({
+            afterPaint(function () {
+                search(item);
+            });
+        }
+
+        function search(item) {
+            if (stopped) {
+                return;
+            }
+            var found = S.create(db, item.grid, Object.assign({
                 // a description that is just the word itself makes no clue
                 accept: function (i) { return clueOptions(db.word[i], db.description[i]).length > 0; }
             }, OPTIONS));
-            if (!search.ok) {
+            if (!found.ok) {
                 return later(attempt);
             }
             var t0 = Date.now();
@@ -174,9 +194,9 @@
                 if (stopped) {
                     return;
                 }
-                var state = search.next(30);
+                var state = found.next(30);
                 if (state === 'solution') {
-                    play(box, db, item, search, say, again, jolka);
+                    play(box, db, item, found, say, again, jolka);
                 } else if (state === 'done' || Date.now() - t0 > TRY_MS) {
                     later(attempt);
                 } else {
@@ -185,11 +205,13 @@
             })();
         }
 
-        later(attempt);
+        // at once: the old text goes together with the old diagram
+        attempt();
         return {
             stop: function () {
                 stopped = true;
                 clearTimeout(timer);
+                cancelAnimationFrame(frame);
             }
         };
     }
