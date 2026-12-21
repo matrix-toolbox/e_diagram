@@ -664,7 +664,33 @@
     }
 
     // the diagram as a page in black and white
-    function exportPage(now) {
+    // the page's main colour (not the contrast theme's) as #rrggbb
+    // and a light tint of it for the coloured fields
+    function pageColours() {
+        var root = document.documentElement;
+        var contrast = root.classList.contains('contrast');
+        root.classList.remove('contrast');
+        var main = getComputedStyle(root).getPropertyValue('--main').trim();
+        if (contrast) {
+            root.classList.add('contrast');
+        }
+        // a canvas turns any CSS colour (e.g. oklch) into red, green and blue
+        var ctx = document.createElement('canvas').getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillStyle = main;
+        ctx.fillRect(0, 0, 1, 1);
+        var px = ctx.getImageData(0, 0, 1, 1).data;
+        var hex = function (mix) {
+            return '#' + [0, 1, 2].map(function (k) {
+                return ('0' + Math.round(px[k] * mix + 255 * (1 - mix)).toString(16)).slice(-2);
+            }).join('');
+        };
+        return { ink: hex(1), tint: hex(0.35) };
+    }
+
+    // colours: null --> black and grey (as always)
+    // or {ink, tint} from pageColours()
+    function exportPage(now, colours) {
         var lay = S.layout(d);
         var numbered = numberingEl.checked;
         var x0 = d.cols, y0 = d.rows, x1 = -1, y1 = -1;
@@ -739,7 +765,8 @@
             + '<p>' + day(now) + '</p>\n\n'
             + (intro.trim() ? paragraphs(intro) + '\n\n' : '')
             + '<canvas id="diagram" width="' + (xm * 33 + 4) + '" height="' + (ym * 33 + 4)
-            + '" style="border:1px solid #000000;">your browser does not support the HTML5 canvas tag!</canvas>\n\n'
+            + '" style="border:1px solid ' + (colours ? colours.ink : '#000000')
+            + ';">your browser does not support the HTML5 canvas tag!</canvas>\n\n'
             + '<script>\n'
             + 'var timestamp = "' + stamp(now) + '";\n'
             + 'var xm = ' + xm + ';\n'
@@ -751,7 +778,7 @@
             + (used(shades) ? 'var diagram_shades = // coloured fields (grey)\n' + rowsLiteral(shades) + '\n\n' : '')
             + (used(corners) ? 'var diagram_corners = // krokiewki (top and left side of a small square)\n' + rowsLiteral(corners) + '\n\n' : '')
             + (used(bars) ? 'var diagram_bars = // bars between fields: "|" right side, "_" bottom side, "+" both\n' + rowsLiteral(bars) + '\n\n' : '')
-            + DRAWING
+            + (colours ? DRAWING.split('#000000').join(colours.ink).split('#d0d0d0').join(colours.tint) : DRAWING)
             + '</script>\n\n'
             + clueSection
             + (answer ? '\n<hr>\n\n<p>Rozwiązanie: ' + answer + '</p>\n' : '')
@@ -837,7 +864,7 @@
     ].join('\n') + '\n';
 
     $('save_file').addEventListener('click', function () {
-        var page = exportPage(new Date());
+        var page = exportPage(new Date(), $('save_colour').checked ? pageColours() : null);
         if (!page) {
             $('save_status').textContent = 'diagram jest pusty';
             return;
@@ -869,6 +896,7 @@
     document.querySelectorAll('.save input[type="text"], .save textarea').forEach(function (field) {
         field.value = '';
     });
+    $('save_colour').checked = false;
     if (/^#przyklad\b/.test(location.hash)) {
         d = fromRows(EXAMPLE);
         history.replaceState(null, '', location.pathname + location.search);
