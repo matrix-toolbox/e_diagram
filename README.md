@@ -8,7 +8,10 @@ Before the AI era, the project had been developed continuously since 1994 as a "
 
 Special thanks to Ania, Goga and R. (in alphabetical order).
 
-![e_diagram](e_diagram.png)
+| [e-diagram](https://matrix-toolbox.github.io/e_diagram/index.html) have fun! |
+|:---:|
+
+<p align="center"><img src="e_diagram.png" alt="e_diagram"></p>
 
 Due to the nature of the project, both the interface and the database itself are in Polish. Only the code comments and this description are in English.
 
@@ -30,7 +33,6 @@ The whole word database is public: [e_diagram_DB.js](e_diagram_DB.js) is a JavaS
 <sub>Ania and R. worked on plain-text files that I later merged into the database myself, so their entries are counted under 1. Goga apparently edited only 99 entries, but her contribution was also obscured by technical issues.</sub>
 
 The database was built by hand over many years. The first main source was my own memory (Polish is the language I know best). Next, I used the "INFORMATOR"s from Rozrywka (countless of them...), the Popularna Encyklopedia Powszechna (Fogra, 1994 - 1998), Wikipedia and the Internet. The first 40000 words were divided into syllables by hand (by me and R. around 2013). The next 30000 words, which had been waiting patiently since 2023 to be reformatted, were finally divided into syllables with the help of Claude.
-
 
 ## License
 
