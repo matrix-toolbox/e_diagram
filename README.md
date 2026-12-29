@@ -2,6 +2,8 @@
 
 A word database designed to help solve and create crosswords: searching for words by pattern (optionally with a given number of syllables), finding anagrams and synonyms, and constructing rectangular crossword grids.
 
+There is also something to play: word games based on the database (crosswords, "25 letters", word search, ...) and logic puzzles (mosaic sudoku, stars, cryptarithms, ...). Every puzzle has exactly one solution and its own number in the address, so it can be shared with a link.
+
 The service was originally hosted at [chaos](https://chaos.if.uj.edu.pl/~wojtek/e_diagram) (2007 - ...), and at one point it even had its own domain...
 
 Before the AI era, the project had been developed continuously since 1994 as a "one-man vision". More about its history can be found in the [instrukcja](https://matrix-toolbox.github.io/e_diagram/#info) section of the application.
