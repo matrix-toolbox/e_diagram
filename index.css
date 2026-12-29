@@ -845,3 +845,77 @@ html.contrast .pz_board td.pz_reached { color: #888; }
 .kr_examples summary {
     cursor: pointer;
 }
+
+/* the word search ("wykreślanka", e_diagram_wordsearch.js)
+   the board of the puzzles, the words are crossed out with lines
+   the player's lines in the main colour, the ones shown by the program in grey */
+
+.ws {
+    text-align: left;
+}
+
+.ws_rules {
+    color: var(--prompter);
+}
+
+.ws_boards {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 2em;
+}
+
+.ws_grid {
+    position: relative;
+    width: max-content;
+}
+
+#content .ws_grid table {
+    touch-action: none;     /* a finger marks a word, it does not scroll the page */
+}
+
+.ws_grid td {
+    text-transform: uppercase;
+}
+
+.ws_grid svg {
+    position: absolute;
+    inset: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    pointer-events: none;
+}
+
+.ws_grid line {
+    stroke: var(--pz-thick);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.ws_grid circle { fill: var(--pz-thick); }  /* at the first letter */
+.ws_grid .ws_ai line { stroke: var(--pz-shown); }
+.ws_grid .ws_ai circle { fill: var(--pz-shown); }
+.ws_grid .ws_on line { stroke-width: 4px; }
+
+.ws .cw_lists {
+    margin-top: 1em;
+}
+
+.ws summary {
+    font-weight: bold;
+    color: var(--main);
+    cursor: pointer;
+}
+
+.ws_all .ws_you { color: var(--main); }
+.ws_all .ws_ai { color: var(--prompter); }
+html.contrast .ws_all .ws_ai { color: var(--dim); }
+
+.ws .cw_lists ul {
+    margin: 0 0 1em;
+    padding: 0;
+    list-style: none;
+    columns: 6em;
+    column-gap: 1em;
+}

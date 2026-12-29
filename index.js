@@ -10,6 +10,7 @@
  * #krzyzowka, #jolka (the games of e_diagram_crossword.js)
  * #25liter (the letter game of e_diagram_25liter.js)
  * #ciag_sylab (the syllable game of e_diagram_syllables.js)
+ * #wykreslanka (the word search of e_diagram_wordsearch.js)
  * #sudoku=165, #gwiazdy=165, ... (the puzzles of e_diagram_puzzle.js, by number)
  * #kryptarytm=1, #kryptarytm_roznica=1, #kryptarytm_iloczyn=1, #kryptarytm_modulo=1, #digimetyk=165
  *     (the puzzles of e_diagram_cryptarithm.js)
@@ -30,8 +31,8 @@
     var CATEGORY_CLASS = ['d_category_0', 'd_category_1', 'd_category_2'];
     // e_diagram_puzzle.js, e_diagram_cryptarithm.js: ['sudoku', 'gwiazdy', ...]
     var PUZZLES = window.EDiagramPuzzle ? window.EDiagramPuzzle.ids : [];
-    // e_diagram_crossword.js, e_diagram_25liter.js, e_diagram_syllables.js and the puzzles
-    var GAMES = ['krzyzowka', 'jolka', '25liter', 'ciag_sylab'].concat(PUZZLES);
+    // e_diagram_crossword.js, e_diagram_25liter.js, e_diagram_syllables.js, e_diagram_wordsearch.js and the puzzles
+    var GAMES = ['krzyzowka', 'jolka', '25liter', 'ciag_sylab', 'wykreslanka'].concat(PUZZLES);
     var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info'].concat(GAMES);
 
     function escapeHtml(s) {
@@ -308,6 +309,8 @@
                         ? window.EDiagram25.start(content, db, say, again)
                         : route.action === 'ciag_sylab'
                         ? window.EDiagramSyllables.start(content, db, say, again)
+                        : route.action === 'wykreslanka'
+                        ? window.EDiagramWordSearch.start(content, db, say, again)
                         : window.EDiagramCrossword.start(content, db, say, again, route.action);
                     return;
                 }

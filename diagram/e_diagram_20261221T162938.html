@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>diagram</title>
+
+<h1>krzyżówka</h1>
+<p>2026-12-21</p>
+
+<canvas id="diagram" width="433" height="433" style="border:1px solid #c96a00;">your browser does not support the HTML5 canvas tag!</canvas>
+
+<script>
+var timestamp = "20261221T162938";
+var xm = 13;
+var ym = 13;
+var diagram = // " " black field, "." outside the diagram, "-" empty field
+"......E......" +
+".....OGR....." +
+"....WRZUT...." +
+"...WABETAP..." +
+"..KOLIMATOR.." +
+".POLETANATOS." +
+"MURENA EREWAN" +
+".BEATLESSTEN." +
+"..ARYTMETYK.." +
+"...ANIASAK..." +
+"....ALLEN...." +
+".....TIR....." +
+"......A......";
+
+var diagram_dots =
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             " +
+"             ";
+
+var diagram_numbers = // OF COURSE it could be done automatically, but sometimes one needs only a part of numbering!
+"      *      " +
+"     * *     " +
+"    *   *    " +
+"   *  *  *   " +
+"  *       *  " +
+" *   * *   * " +
+"*      * *   " +
+" * *  * *    " +
+"  *  *       " +
+"   *   *     " +
+"    *        " +
+"     *       " +
+"             ";
+
+var diagram_bars = // bars between fields: "|" right side, "_" bottom side, "+" both
+"             " +
+"             " +
+"             " +
+"     |       " +
+"       _     " +
+"    |    _   " +
+"   _         " +
+"     _ |     " +
+"             " +
+"      |      " +
+"             " +
+"             " +
+"             ";
+
+var p = 3;
+var c = document.getElementById("diagram");
+var context = c.getContext("2d");
+
+context.lineWidth = "2";
+context.strokeStyle = "#c96a00";
+context.fillStyle = "#c96a00";
+
+next_number = 1;
+
+for (var t = 1; t <= ym; t++) {
+    for (var i = 0; i < xm; i++) {
+        var offset = i + (t - 1) * xm;
+        var c = diagram[offset];
+        if (c == ".") { // outside the diagram
+            continue;
+        }
+        context.strokeRect(2+i*30+p*i, 2+(t-1)*30+p*(t-1), 30+p, 30+p); // grid
+        if (typeof diagram_shades != "undefined" && diagram_shades[offset] == "*") { // coloured fields
+            context.fillStyle = "#eccba6";
+            context.fillRect(p+i*30+p*i+2, p+(t-1)*30+p*(t-1)+2,  27,  27);
+            context.fillStyle = "#c96a00";
+        }
+        var corner = typeof diagram_corners != "undefined" && diagram_corners[offset] == "*";
+        if (corner) { // krokiewka: top and left side of a small square
+            context.beginPath();
+            context.moveTo(6+i*30+p*i, 17+(t-1)*30+p*(t-1));
+            context.lineTo(6+i*30+p*i, 6+(t-1)*30+p*(t-1));
+            context.lineTo(17+i*30+p*i, 6+(t-1)*30+p*(t-1));
+            context.stroke();
+        }
+        var n = diagram_numbers[offset];
+        if (n == "*") { // numbers (inside a krokiewka if there is one)
+           context.font = "10px Arial";
+           context.fillText(next_number++, (corner ? 9 : 4)+i*30+p*i, (corner ? -16 : -20)+t*30+p*t);
+        }
+        if (c == " ") { // black fields
+            context.fillRect(p+i*30+p*i+2, p+(t-1)*30+p*(t-1)+2,  27,  27);
+        } else if (c != "-") { // characters
+            context.font = "13px Monospace";
+            context.fillText(c, 15+i*30+p*i, -9+t*30+p*t);
+        }
+        var dot = diagram_dots[offset];
+        if (dot == "*") { // dots
+            context.beginPath();
+            context.arc(29+i*30+p*i, -4+t*30+p*t, 2, 0, 2*Math.PI);
+            context.fill();
+            context.stroke();
+        }
+    }
+}
+
+if (typeof diagram_bars != "undefined") { // bars between fields
+    context.lineWidth = "4";
+    for (var t = 1; t <= ym; t++) {
+        for (var i = 0; i < xm; i++) {
+            var bar = diagram_bars[i + (t - 1) * xm];
+            if (bar == "|" || bar == "+") {
+                context.beginPath();
+                context.moveTo(2+(i+1)*30+p*(i+1), 2+(t-1)*30+p*(t-1));
+                context.lineTo(2+(i+1)*30+p*(i+1), 2+t*30+p*t);
+                context.stroke();
+            }
+            if (bar == "_" || bar == "+") {
+                context.beginPath();
+                context.moveTo(2+i*30+p*i, 2+t*30+p*t);
+                context.lineTo(2+(i+1)*30+p*(i+1), 2+t*30+p*t);
+                context.stroke();
+            }
+        }
+    }
+}
+
+</script>
+
+<p><strong>poziomo:</strong> (w nawiasach podano rozwiązanie)</p>
+<ol>
+<li value="2">bajkowy stwór. (ogr)</li>
+<li value="4">&hellip; (wrzut)</li>
+<li value="6">&hellip; (wab)</li>
+<li value="7">&hellip; (etap)</li>
+<li value="9">&hellip; (kolimator)</li>
+<li value="11">&hellip; (pole)</li>
+<li value="12">&hellip; (Tanatos)</li>
+<li value="15">ryba o silnie wydłużonym ciele. (murena)</li>
+<li value="16">stolica Armenii. (Erewan)</li>
+<li value="18">&hellip; (Beatles)</li>
+<li value="21">&hellip; (sten)</li>
+<li value="22">&hellip; (arytmetyk)</li>
+<li value="24">&hellip; (Ania)</li>
+<li value="25">siatka do przechowywania żywych ryb. (sak)</li>
+<li value="26">&hellip; (Allen)</li>
+<li value="27">&hellip; (tir)</li>
+</ol>
+<p><strong>pionowo:</strong></p>
+<ol>
+<li value="1">&hellip; (egzema)</li>
+<li value="2">funkcja określająca stan elektronu w atomie. (orbital)</li>
+<li value="3">szarozielona bylina obszaru śródziemnomorskiego. (ruta)</li>
+<li value="4">&hellip; (Walentyna)</li>
+<li value="5">&hellip; (Tatarstan)</li>
+<li value="6">&hellip; (wole)</li>
+<li value="8">&hellip; (pot)</li>
+<li value="9">&hellip; (Korea)</li>
+<li value="10">&hellip; (rowek)</li>
+<li value="11">&hellip; (pub)</li>
+<li value="13">&hellip; (neseser)</li>
+<li value="14">&hellip; (San)</li>
+<li value="17">&hellip; (etyk)</li>
+<li value="19">gatunek papugi. (ara)</li>
+<li value="20">&hellip; (emalia)</li>
+<li value="23">polski zespół rockowy Tomka Lipińskiego. (Tilt)</li>
+</ol>
