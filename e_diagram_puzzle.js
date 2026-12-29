@@ -689,7 +689,7 @@
             + '<input type="button" class="main_color" data-do="new" value="nowa łamigłówka">'
             + '&bull; <label>nr <input type="text" class="pz_number" inputmode="numeric" maxlength="6" size="6" value="'
             + text.number + '"></label></p>'
-            + '<h2>' + text.number + '. ' + text.title + '</h2><p>' + text.rules + '</p>'
+            + '<h2>' + text.title + '</h2><p>' + text.rules + '</p>'
             + '<div class="pz_board"><table style="--cols:'
             + (puzzle.cols + (puzzle.clues ? (puzzle.clues.left ? 2 : 1) : 0)) + '">' + html() + '</table></div>'
             + (digits ? '<p class="cw_buttons pz_pad">'
