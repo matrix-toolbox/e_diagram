@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-diagram: edycja bazy</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff; --fg: #222; --muted: #777; --line: #ddd; --active: #ecdcff; --main: #a4f;
+        --c0: #c00; --c2: #06c; --warn: #b00; --ok: #080; --panel: #f7f3fc; }
+@media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1b1f; --fg: #ddd; --muted: #999; --line: #333; --active: #4b2a73; --main: #c48dff;
+            --c0: #f66; --c2: #6af; --warn: #f77; --ok: #6c6; --panel: #25212c; }
+}
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 15px/1.4 system-ui, sans-serif; }
+header { padding: .5em 1em; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4em 1em; align-items: center; }
+#keys { width: 100%; color: var(--muted); font-size: .9em; }
+#keys summary { cursor: pointer; }
+#keys table { margin: .3em 0 0 1.2em; border-collapse: collapse; }
+#keys td { padding: 1px 0; vertical-align: baseline; }
+/* the key, then a dotted leader up to the description */
+#keys td:first-child { width: 11em; max-width: 11em; overflow: hidden; white-space: nowrap; }
+#keys td:first-child::after { content: " ........................................"; color: var(--line); }
+#keys td + td { padding-left: .4em; }
+kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 .3em; font: inherit; }
+#msg { width: 100%; min-height: 1.4em; }
+.warn { color: var(--warn); }
+.ok { color: var(--ok); }
+.row { display: grid; grid-template-columns: minmax(8em, 15em) 2.5em 4em 6em minmax(7em, 14em) 3em minmax(8em, 1fr);
+       gap: 0 .8em; padding: 0 1em; height: 24px; line-height: 24px; cursor: default; }
+.row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#head { color: var(--muted); border-bottom: 1px solid var(--line); }
+#list { flex: 1; overflow-y: auto; }
+#spacer { position: relative; }
+#rows { position: absolute; left: 0; right: 0; }
+.row.a { background: var(--active); }
+.x { color: var(--warn); }
+.m { color: var(--muted); }
+.k0 { color: var(--c0); font-weight: bold; }
+.k2 { color: var(--c2); }
+dialog { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); width: min(40em, 92vw); }
+dialog h2 { font-size: 1em; margin: 0 0 .6em; color: var(--main); }
+dialog label { display: grid; grid-template-columns: 6.5em 1fr; gap: .6em; align-items: center; margin: .3em 0; }
+dialog input, dialog select { font: inherit; }
+dialog .hint { margin: 0 0 .2em 7.1em; font-size: .9em; color: var(--muted); min-height: 1.3em; }
+dialog .hint.x { color: var(--warn); }
+dialog menu { display: flex; gap: .6em; justify-content: flex-end; padding: 0; margin: .8em 0 0; }
+#e-msg { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<header>
+    <button id="load">załaduj e_diagram_DB.js</button>
+    <input type="file" id="file" accept=".js" hidden>
+    <input type="search" id="find" placeholder="szukaj..." aria-label="szukaj" autocomplete="off" spellcheck="false" hidden>
+    <button id="add" hidden>dodaj</button>
+    <button id="download" hidden>pobierz</button>
+    <span id="stat"></span>
+    <div id="msg"></div>
+    <details id="keys"><summary>klawisze</summary>
+        <table>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>poprzednie / następne słowo</td></tr>
+        <tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>strona wyżej / niżej</td></tr>
+        <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>pierwsze / ostatnie słowo</td></tr>
+        <tr><td><kbd>/</kbd></td><td>szukaj słowa</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>edycja rekordu</td></tr>
+        <tr><td><kbd>Insert</kbd></td><td>nowy rekord</td></tr>
+        <tr><td><kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd></td><td>kategoria rekordu i przejście do następnego słowa</td></tr>
+        <tr><td><kbd>spacja</kbd></td><td>zmiana pierwszej litery na wielką / małą</td></tr>
+        <tr><td><kbd>Delete</kbd></td><td>usunięcie rekordu</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>cofnięcie ostatniej zmiany</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>pobranie pliku (Firefox)</td></tr>
+        </table>
+    </details>
+</header>
+<div id="head" class="row"><span>słowo</span><span>kat.</span><span>klasa</span><span>sylaby</span><span>podział</span><span>autor</span><span>opis</span></div>
+<div id="list"><div id="spacer"><div id="rows"></div></div></div>
+
+<dialog id="edit">
+<form id="form" method="dialog">
+    <h2 id="e-title">edycja</h2>
+    <label>słowo <input id="e-word" autocomplete="off" spellcheck="false"></label>
+    <div class="hint" id="e-word-hint"></div>
+    <label>kategoria <select id="e-cat">
+        <option value="0">0 -- wulgarne</option><option value="1">1 -- powszechne</option><option value="2">2 -- specjalistyczne</option>
+    </select></label>
+    <label>klasa <input id="e-class" inputmode="numeric" autocomplete="off"></label>
+    <div class="hint" id="e-class-hint"></div>
+    <label>sylaby <input id="e-syl" autocomplete="off" spellcheck="false" placeholder="np. 2223 albo te-le-wi-zor (lub te•le•wi•zor); 0 = bez podziału"></label>
+    <div class="hint" id="e-syl-hint"></div>
+    <label>opis <input id="e-desc" autocomplete="off"></label>
+    <label>autor <select id="e-author">
+        <option value="1">1 -- WB</option><option value="2">2 -- Ania i R.</option><option value="3">3 -- Goga</option><option value="4">4 -- WB i Claude</option>
+    </select></label>
+    <div id="e-msg" class="warn"></div>
+    <menu><button type="button" id="e-cancel">anuluj (Esc)</button><button type="submit">zapisz (Enter)</button></menu>
+</form>
+</dialog>
+
+<script>
+'use strict';
+
+// e-diagram: browse and edit the word database e_diagram_DB.js (it lies in the repository ~/e_diagram).
+// Chrome/Edge write the file in place after every change (File System Access API works on file:// pages there).
+// Other browsers read it with a file input and save it as a download.
+// Rows stay one per line, in Polish alphabetical order; a row that is not changed keeps its text.
+
+var ALPHA = 'aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż';
+var NAME = 'e_diagram_DB.js';
+var FIELDS = ['d_word', 'd_category', 'd_class', 'd_syllable_pattern', 'd_description', 'd_author'];
+
+var mode = '';         // 'dir': the file is written in place, 'mem': it is saved by download
+var db = null;         // the file, see parse()
+var I = null;          // field name --> column
+var lower = null;      // lowercased word --> the words (repeats included) in the database
+var ROW = 24;          // px, the height of .row: only the rows on screen are drawn
+var idx = -1;          // the active row
+var undo = [];         // {t: 'edit', o, pos, line, r} | {t: 'del', o, pos} | {t: 'add', o}
+var edits = 0;         // changes in this session
+var editing = null;    // the row in the dialog, or 'new'
+var broken = '';       // after a failed save nothing more is changed
+var saving = null;     // promise of the running save
+var again = false;     // something changed while saving
+
+function $(id) {
+    return document.getElementById(id);
+}
+
+function say(text, warn) {
+    $('msg').textContent = text;
+    $('msg').className = warn ? 'warn' : 'ok';
+}
+
+// 1 słowo, 2 słowa, 5 słów, 22 słowa, 75552 słowa
+function words(n) {
+    var t = n % 10, h = n % 100;
+    return n + ' ' + (n === 1 ? 'słowo' : t >= 2 && t <= 4 && (h < 12 || h > 14) ? 'słowa' : 'słów');
+}
+
+function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+}
+
+// ---------- Polish order, as the database is sorted: letters first, lowercase before uppercase on a tie
+
+function fold(c) {
+    if (ALPHA.indexOf(c) >= 0) {
+        return c;
+    }
+    var b = c.normalize('NFD').charAt(0);
+    return ALPHA.indexOf(b) >= 0 ? b : c;
+}
+
+function letters(w) {
+    return Array.from(w.toLowerCase(), function (c) {
+        var i = ALPHA.indexOf(fold(c));
+        return i < 0 ? 99 : i;
+    });
+}
+
+function swapcase(w) {
+    return Array.from(w, function (c) {
+        var u = c.toUpperCase();
+        return c === u ? c.toLowerCase() : u;
+    }).join('');
+}
+
+function compare(a, b) {
+    var x = letters(a), y = letters(b);
+    for (var i = 0; i < x.length && i < y.length; i++) {
+        if (x[i] !== y[i]) {
+            return x[i] - y[i];
+        }
+    }
+    if (x.length !== y.length) {
+        return x.length - y.length;
+    }
+    a = swapcase(a);
+    b = swapcase(b);
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// ---------- the file: header lines, rows (one per line), footer lines
+
+function check(r, f) {
+    var i = f.i;
+    if (!Array.isArray(r) || r.length !== f.fields.length) {
+        return 'zła liczba pól';
+    }
+    if (typeof r[i.d_word] !== 'string' || r[i.d_word] === '') {
+        return 'puste słowo';
+    }
+    if ([0, 1, 2].indexOf(r[i.d_category]) < 0) {
+        return 'kategoria nie jest 0, 1 ani 2';
+    }
+    if (!Number.isInteger(r[i.d_class]) || r[i.d_class] < 0) {
+        return 'zła klasa';
+    }
+    if (typeof r[i.d_syllable_pattern] !== 'string' || typeof r[i.d_description] !== 'string') {
+        return 'sylaby i opis muszą być tekstem';
+    }
+    if (!Number.isInteger(r[i.d_author])) {
+        return 'zły autor';
+    }
+    return '';
+}
+
+function parse(name, text) {
+    if (text.indexOf('window.E_DIAGRAM_WORDS') !== 0) {
+        throw new Error(name + ' to nie jest baza słów (plik ' + NAME + ' zaczyna się od „window.E_DIAGRAM_WORDS”)');
+    }
+    var lines = text.split('\n');
+    var h = lines.indexOf('"words": [');
+    var e = lines.lastIndexOf(']');
+    if (h < 0 || e <= h) {
+        throw new Error(name + ': nie ma listy "words": [ ... ]');
+    }
+    var fl = lines.slice(0, h).filter(function (l) {
+        return l.indexOf('"fields": ') === 0;
+    })[0];
+    if (!fl) {
+        throw new Error(name + ': nie ma wiersza "fields"');
+    }
+    var f = { name: NAME, fields: JSON.parse(fl.slice(10).replace(/,\s*$/, '')), i: {},
+              header: lines.slice(0, h + 1), footer: lines.slice(e), rows: [], dirty: false, handle: null, mtime: 0 };
+    f.fields.forEach(function (n, k) {
+        f.i[n] = k;
+    });
+    FIELDS.forEach(function (n) {
+        if (!(n in f.i)) {
+            throw new Error(name + ': nie ma pola ' + n);
+        }
+    });
+    for (var k = h + 1; k < e; k++) {
+        var line = lines[k].replace(/\s*,?\s*$/, '');
+        if (line === '') {
+            continue;
+        }
+        var r;
+        try {
+            r = JSON.parse(line);
+        } catch (err) {
+            throw new Error(name + ', wiersz ' + (k + 1) + ': niepoprawny JSON: ' + lines[k]);
+        }
+        var bad = check(r, f);
+        if (bad) {
+            throw new Error(name + ', wiersz ' + (k + 1) + ': ' + bad + ': ' + lines[k]);
+        }
+        f.rows.push({ line: line, r: r });
+    }
+    f.repaired = serialize(f) !== text;
+    return f;
+}
+
+function serialize(f) {
+    return f.header.join('\n') + '\n'
+        + (f.rows.length ? f.rows.map(function (o) { return o.line; }).join(',\n') + '\n' : '')
+        + f.footer.join('\n');
+}
+
+// ---------- words
+
+function word(o) {
+    return o.r[I.d_word];
+}
+
+function indexAdd(w) {
+    var k = w.toLowerCase(), l = lower.get(k);
+    if (l) {
+        l.push(w);
+    } else {
+        lower.set(k, [w]);
+    }
+}
+
+function indexRemove(w) {
+    var k = w.toLowerCase(), l = lower.get(k) || [], j = l.indexOf(w);
+    if (j >= 0) {
+        l.splice(j, 1);
+    }
+    if (!l.length) {
+        lower.delete(k);
+    }
+}
+
+// the other entries with this word, in any case (one occurrence of 'self' left out)
+function relatives(w, self) {
+    var l = (lower.get(w.toLowerCase()) || []).slice();
+    var j = self ? l.indexOf(self) : -1;
+    if (j >= 0) {
+        l.splice(j, 1);
+    }
+    return l;
+}
+
+// the words of a synonym class, without row 'self'
+function synonyms(c, self) {
+    var out = [];
+    for (var k = 0; k < db.rows.length; k++) {
+        var o = db.rows[k];
+        if (o.r[I.d_class] === c && o !== self) {
+            out.push(word(o));
+        }
+    }
+    return out;
+}
+
+function maxClass() {
+    var m = 0;
+    for (var k = 0; k < db.rows.length; k++) {
+        if (db.rows[k].r[I.d_class] > m) {
+            m = db.rows[k].r[I.d_class];
+        }
+    }
+    return m;
+}
+
+// first row after every word that sorts before or with w (where a new w goes)
+function position(w) {
+    var lo = 0, hi = db.rows.length;
+    while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (compare(word(db.rows[mid]), w) <= 0) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return lo;
+}
+
+// first row that does not sort before w (for the search box)
+function lowerBound(w) {
+    var lo = 0, hi = db.rows.length;
+    while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (compare(word(db.rows[mid]), w) < 0) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return lo;
+}
+
+// ---------- syllables: digits = letters in each syllable, "0" = not divided
+
+function length(w) {
+    return Array.from(w).length;
+}
+
+function syllableError(w, p) {
+    if (p === '0') {
+        return '';
+    }
+    if (!/^[1-9]+$/.test(p)) {
+        return 'sylaby: same cyfry 1–9 albo 0';
+    }
+    var n = 0;
+    for (var c of p) {
+        n += +c;
+    }
+    return n === length(w) ? '' : 'sylaby: cyfry dają ' + n + ' liter, a słowo ma ' + length(w);
+}
+
+function split(w, p) {
+    if (p === '0' || syllableError(w, p)) {
+        return '';
+    }
+    var ch = Array.from(w), out = [], k = 0;
+    for (var c of p) {
+        out.push(ch.slice(k, k + +c).join(''));
+        k += +c;
+    }
+    return out.join('•');
+}
+
+// "te-le-wi-zor" or "te•le•wi•zor" --> "2223" (null when the parts do not spell the word)
+function fromHyphens(w, s) {
+    var parts = s.split(/[-•·]/);
+    if (parts.join('').toLowerCase() !== w.toLowerCase() || parts.some(function (x) { return !x || length(x) > 9; })) {
+        return null;
+    }
+    return parts.map(length).join('');
+}
+
+// ---------- view
+
+function span(text, cls) {
+    text = esc(text);
+    return '<span' + (cls ? ' class="' + cls + '"' : '') + ' title="' + text + '">' + text + '</span>';
+}
+
+function cells(o) {
+    var r = o.r, w = r[I.d_word], p = r[I.d_syllable_pattern], bad = syllableError(w, p);
+    return span(w) + span(r[I.d_category], 'k' + r[I.d_category]) + span(r[I.d_class] || '')
+        + span(p, bad ? 'x' : '') + span(bad || split(w, p), bad ? 'x' : 'm') + span(r[I.d_author]) + span(r[I.d_description]);
+}
+
+function drawRows() {
+    var list = $('list'), n = db.rows.length;
+    var first = Math.max(0, Math.floor(list.scrollTop / ROW) - 5);
+    var last = Math.min(n, first + Math.ceil(list.clientHeight / ROW) + 10);
+    var html = '';
+    for (var k = first; k < last; k++) {
+        html += '<div class="row' + (k === idx ? ' a' : '') + '" data-k="' + k + '">' + cells(db.rows[k]) + '</div>';
+    }
+    $('rows').style.top = first * ROW + 'px';
+    $('rows').innerHTML = html;
+}
+
+function setActive(k) {
+    var list = $('list'), n = db.rows.length;
+    idx = n ? Math.max(0, Math.min(k, n - 1)) : -1;
+    $('spacer').style.height = n * ROW + 'px';
+    if (idx >= 0 && idx * ROW < list.scrollTop) {
+        list.scrollTop = idx * ROW;
+    } else if (idx >= 0 && (idx + 1) * ROW > list.scrollTop + list.clientHeight) {
+        list.scrollTop = (idx + 1) * ROW - list.clientHeight;
+    }
+    drawRows();
+    status();
+}
+
+function status() {
+    if (!db) {
+        return;
+    }
+    var state = broken ? 'BŁĄD ZAPISU'
+        : saving ? 'zapisywanie…'
+        : db.dirty ? (mode === 'dir' ? 'czeka na zapis' : 'NIEZAPISANE: pobierz (Ctrl+S)')
+        : mode === 'mem' ? (edits ? 'pobrano' : 'bez zmian') : 'zapisano';
+    $('stat').textContent = db.name + ': ' + (idx + 1) + ' z ' + db.rows.length + ' · zmian w tej sesji: ' + edits + ' · ' + state;
+    $('download').hidden = !(mode === 'mem' || broken);
+}
+
+// ---------- changes
+
+function changed(text, count) {
+    db.dirty = true;
+    edits += count === undefined ? 1 : count;
+    say(text);
+    save();
+}
+
+function setRow(o, r) {
+    o.r = r;
+    o.line = JSON.stringify(r);
+}
+
+// moves row o to where its word belongs; returns its index
+function place(o) {
+    var at = db.rows.indexOf(o);
+    if (at >= 0) {
+        db.rows.splice(at, 1);
+    }
+    var pos = position(word(o));
+    db.rows.splice(pos, 0, o);
+    return pos;
+}
+
+function neighbours(pos) {
+    var a = pos > 0 ? word(db.rows[pos - 1]) : '', b = pos + 1 < db.rows.length ? word(db.rows[pos + 1]) : '';
+    return a && b ? ' (między „' + a + '” a „' + b + '”)' : '';
+}
+
+// sets the category and goes to the next word
+function setCategory(c) {
+    var o = db.rows[idx];
+    if (!o) {
+        return;
+    }
+    if (o.r[I.d_category] === c) {
+        say('„' + word(o) + '”: kategoria ' + c + ' (bez zmian)');
+        return setActive(idx + 1);
+    }
+    undo.push({ t: 'edit', o: o, pos: idx, line: o.line, r: o.r });
+    var r = o.r.slice();
+    r[I.d_category] = c;
+    setRow(o, r);
+    setActive(idx + 1);
+    changed('„' + word(o) + '”: kategoria ' + c);
+}
+
+// first letter: capital <-> small (the word may move a place among its twins)
+function toggleCase() {
+    var o = db.rows[idx];
+    if (!o) {
+        return;
+    }
+    var w = word(o), first = Array.from(w)[0], rest = w.slice(first.length);
+    var t = (first === first.toUpperCase() ? first.toLowerCase() : first.toUpperCase()) + rest;
+    if (t === w) {
+        return say('„' + w + '” nie zaczyna się od litery, która ma wielką i małą postać', true);
+    }
+    if (relatives(w, w).indexOf(t) >= 0 && !confirm('„' + t + '” już jest w bazie.\nZmienić mimo to „' + w + '” na „' + t + '”?')) {
+        return;
+    }
+    undo.push({ t: 'edit', o: o, pos: idx, line: o.line, r: o.r });
+    var r = o.r.slice();
+    r[I.d_word] = t;
+    indexRemove(w);
+    setRow(o, r);
+    indexAdd(t);
+    setActive(place(o));
+    changed('„' + w + '” → „' + t + '”');
+}
+
+function remove() {
+    var o = db.rows[idx];
+    if (!o) {
+        return;
+    }
+    var pos = idx;
+    db.rows.splice(pos, 1);
+    indexRemove(word(o));
+    undo.push({ t: 'del', o: o, pos: pos });
+    setActive(pos);
+    changed('„' + word(o) + '” usunięte z bazy (Ctrl+Z przywraca)');
+}
+
+function undoLast() {
+    var u = undo.pop();
+    if (!u) {
+        return say('nie ma nic do cofnięcia', true);
+    }
+    var o = u.o;
+    if (u.t === 'edit') {
+        indexRemove(word(o));
+        db.rows.splice(db.rows.indexOf(o), 1);
+        o.line = u.line;
+        o.r = u.r;
+        indexAdd(word(o));
+        db.rows.splice(u.pos, 0, o);
+        setActive(u.pos);
+        return changed('cofnięto zmianę: „' + word(o) + '” jest jak przedtem', -1);
+    }
+    if (u.t === 'del') {
+        db.rows.splice(u.pos, 0, o);
+        indexAdd(word(o));
+        setActive(u.pos);
+        return changed('cofnięto usunięcie: „' + word(o) + '” jest znów w bazie', -1);
+    }
+    var at = db.rows.indexOf(o);
+    db.rows.splice(at, 1);
+    indexRemove(word(o));
+    setActive(at);
+    changed('cofnięto dodanie „' + word(o) + '”', -1);
+}
+
+// ---------- the edit dialog
+
+function openEditor(o) {
+    if (broken) {
+        return say('Zapis nie powiódł się, zmiany są zablokowane: ' + broken, true);
+    }
+    editing = o || 'new';
+    var r = o ? o.r : null, author = o ? r[I.d_author] : 1;
+    $('e-title').textContent = o ? 'edycja: ' + word(o) : 'nowe słowo';
+    $('e-word').value = o ? r[I.d_word] : $('find').value.trim();
+    $('e-cat').value = String(o ? r[I.d_category] : 1);
+    $('e-class').value = String(o ? r[I.d_class] : 0);
+    $('e-syl').value = o ? r[I.d_syllable_pattern] : '';
+    $('e-desc').value = o ? r[I.d_description] : '';
+    if (!$('e-author').querySelector('option[value="' + author + '"]')) {
+        $('e-author').insertAdjacentHTML('beforeend', '<option value="' + author + '">' + author + '</option>');
+    }
+    $('e-author').value = String(author);
+    $('e-msg').textContent = '';
+    hints();
+    $('edit').showModal();
+    $('e-word').focus();
+    $('e-word').select();
+}
+
+function hint(id, text, warn) {
+    $(id).textContent = text;
+    $(id).className = 'hint' + (warn ? ' x' : '');
+}
+
+// the syllables as typed --> a pattern, or an error
+function typedSyllables(w) {
+    var s = $('e-syl').value.trim();
+    if (s === '') {
+        return { p: '0' };
+    }
+    if (/[-•·]/.test(s)) {
+        var p = fromHyphens(w, s);
+        return p ? { p: p } : { error: 'sylaby: podział „' + s + '” nie pasuje do słowa „' + w + '”' };
+    }
+    var bad = syllableError(w, s);
+    return bad ? { error: bad } : { p: s };
+}
+
+function hints() {
+    var w = $('e-word').value.trim(), self = editing !== 'new' ? word(editing) : null;
+    var rel = w ? relatives(w, w === self ? self : null) : [];
+    var twins = rel.filter(function (x) { return x === w; }).length;
+    var variants = rel.filter(function (x) { return x !== w; });
+    var notes = [];
+    if (twins) {
+        notes.push('„' + w + '” już jest w bazie' + (twins > 1 ? ' (' + twins + ' razy)' : ''));
+    }
+    if (variants.length) {
+        notes.push('inna wielkość liter w bazie: ' + variants.join(', '));
+    }
+    hint('e-word-hint', !w ? '' : !/^\p{L}+$/u.test(w) ? 'słowo może mieć tylko litery' : notes.join('; '),
+        notes.length > 0 || (w && !/^\p{L}+$/u.test(w)));
+    var c = $('e-class').value.trim();
+    if (!/^\d+$/.test(c)) {
+        hint('e-class-hint', 'klasa: liczba całkowita (0 = bez synonimów)', true);
+    } else if (+c === 0) {
+        hint('e-class-hint', '0 = bez synonimów | nowa grupa synonimów: ' + (maxClass() + 1));
+    } else {
+        var syn = synonyms(+c, editing !== 'new' ? editing : null);
+        hint('e-class-hint', syn.length ? 'synonimy: ' + syn.slice(0, 15).join(', ') + (syn.length > 15 ? '…' : '')
+            : 'nikt inny nie ma tej klasy');
+    }
+    var s = typedSyllables(w);
+    hint('e-syl-hint', s.error ? s.error : s.p === '0' ? 'bez podziału' : split(w, s.p) + ' (' + s.p + ')', !!s.error);
+}
+
+// the dialog's values --> the row; '' when saved, otherwise what is wrong
+function commitEditor() {
+    var w = $('e-word').value.trim();
+    if (!/^\p{L}+$/u.test(w)) {
+        return 'słowo może mieć tylko litery';
+    }
+    var c = $('e-class').value.trim();
+    if (!/^\d+$/.test(c)) {
+        return 'klasa: liczba całkowita (0 = bez synonimów)';
+    }
+    var s = typedSyllables(w);
+    if (s.error) {
+        return s.error;
+    }
+    var o = editing === 'new' ? null : editing, old = o ? word(o) : null;
+    if (w !== old && relatives(w, null).indexOf(w) >= 0
+            && !confirm('„' + w + '” już jest w bazie.\nZapisać jako osobny wpis (np. inne znaczenie)?')) {
+        return 'nie zapisano: „' + w + '” już jest w bazie';
+    }
+    var r = o ? o.r.slice() : db.fields.map(function () { return ''; });
+    r[I.d_word] = w;
+    r[I.d_category] = +$('e-cat').value;
+    r[I.d_class] = +c;
+    r[I.d_syllable_pattern] = s.p;
+    r[I.d_description] = $('e-desc').value.trim();
+    r[I.d_author] = +$('e-author').value;
+    if (o && JSON.stringify(r) === o.line) {
+        say('„' + w + '”: bez zmian');
+        return '';
+    }
+    if (!o) {
+        o = { line: '', r: r };
+        setRow(o, r);
+        indexAdd(w);
+        var at = place(o);
+        undo.push({ t: 'add', o: o });
+        setActive(at);
+        changed('„' + w + '” dodane do bazy' + neighbours(at));
+        return '';
+    }
+    undo.push({ t: 'edit', o: o, pos: db.rows.indexOf(o), line: o.line, r: o.r });
+    indexRemove(old);
+    setRow(o, r);
+    indexAdd(w);
+    var pos = w !== old ? place(o) : db.rows.indexOf(o);
+    setActive(pos);
+    changed('„' + w + '” zapisane' + (w !== old ? ' (było „' + old + '”)' + neighbours(pos) : ''));
+    return '';
+}
+
+$('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var bad = commitEditor();
+    if (bad) {
+        $('e-msg').textContent = bad;
+    } else {
+        $('edit').close();
+    }
+});
+$('e-cancel').addEventListener('click', function () {
+    $('edit').close();
+});
+$('edit').addEventListener('close', function () {
+    editing = null;
+    if (document.activeElement) {
+        document.activeElement.blur();
+    }
+});
+['e-word', 'e-class', 'e-syl'].forEach(function (id) {
+    $(id).addEventListener('input', hints);
+});
+
+// ---------- saving
+
+async function write(f) {
+    var now = await f.handle.getFile();
+    if (now.lastModified !== f.mtime) {
+        throw new Error(f.name + ' zmienił się na dysku poza tym narzędziem (edytor? git?)');
+    }
+    var w = await f.handle.createWritable();
+    await w.write(serialize(f));
+    await w.close();
+    f.mtime = (await f.handle.getFile()).lastModified;
+}
+
+function save() {
+    if (mode !== 'dir' || broken) {
+        return status();
+    }
+    if (saving) {
+        again = true;
+        return;
+    }
+    saving = (async function () {
+        try {
+            do {
+                again = false;
+                if (db.dirty) {
+                    db.dirty = false;
+                    try {
+                        await write(db);
+                    } catch (e) {
+                        db.dirty = true;
+                        throw e;
+                    }
+                }
+            } while (again);
+        } catch (e) {
+            broken = e.message || String(e);
+            say('Zapis nie powiódł się: ' + broken + '. Dalsze zmiany są zablokowane: pobierz plik przyciskiem '
+                + '„pobierz” albo odśwież stronę i załaduj plik ponownie.', true);
+        } finally {
+            saving = null;
+            status();
+        }
+    })();
+    status();
+}
+
+function download() {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([serialize(db)], { type: 'text/javascript;charset=utf-8' }));
+    a.download = db.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    db.dirty = false;
+    say('Pobrano ' + db.name + ': skopiuj go do ~/e_diagram (zastąp stary plik).');
+    status();
+}
+
+// ---------- opening
+
+function start(f, from) {
+    db = f;
+    I = f.i;
+    lower = new Map();
+    db.rows.forEach(function (o) {
+        indexAdd(word(o));
+    });
+    undo = [];
+    edits = 0;
+    broken = '';
+    $('find').hidden = false;
+    $('add').hidden = false;
+    $('list').scrollTop = 0;
+    setActive(0);
+    say(f.repaired ? 'Uwaga: ' + f.name + ' przy zapisie dostanie poprawioną postać (np. bez przecinka po ostatnim wierszu '
+        + 'albo bez pustych wierszy).' : 'Wczytano ' + from + ': ' + words(f.rows.length) + '.', f.repaired);
+}
+
+function unsaved() {
+    return db && (db.dirty || saving) && !confirm('Zmiany w ' + db.name + ' nie są zapisane. Wczytać plik mimo to?');
+}
+
+async function openDir(d) {
+    var h;
+    try {
+        h = await d.getFileHandle(NAME);
+    } catch (e) {
+        throw new Error('w wybranym katalogu nie ma pliku ' + NAME + ' (to repozytorium ~/e_diagram)');
+    }
+    var file = await h.getFile();
+    var f = parse(NAME, await file.text());
+    f.handle = h;
+    f.mtime = file.lastModified;
+    mode = 'dir';
+    start(f, d.name + '/' + NAME);
+}
+
+async function openFile(file) {
+    var f = parse(file.name, await file.text());
+    mode = 'mem';
+    start(f, file.name);
+}
+
+// ---------- events
+
+function fail(e) {
+    if (e.name !== 'AbortError') {
+        say(e.message || String(e), true);
+    }
+}
+
+// "załaduj": the folder ~/e_diagram (Chrome, Edge) or the file (other browsers)
+$('load').addEventListener('click', function () {
+    this.blur();
+    if (unsaved()) {
+        return;
+    }
+    if (window.showDirectoryPicker) {
+        window.showDirectoryPicker({ id: 'e_diagram', mode: 'readwrite' }).then(openDir).catch(fail);
+    } else {
+        $('file').click();
+    }
+});
+$('file').addEventListener('change', function () {
+    var input = this;
+    if (!input.files.length) {
+        return;
+    }
+    openFile(input.files[0]).catch(fail).then(function () {
+        input.value = '';   // the same file can be chosen again
+    });
+});
+$('download').addEventListener('click', function () {
+    this.blur();
+    download();
+});
+$('add').addEventListener('click', function () {
+    this.blur();
+    openEditor(null);
+});
+$('find').addEventListener('input', function () {
+    var s = this.value.trim();
+    if (db && s) {
+        setActive(lowerBound(s));
+    }
+});
+$('find').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === 'Escape' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.blur();
+    }
+});
+$('rows').addEventListener('click', function (e) {
+    var row = e.target.closest('.row');
+    if (row) {
+        setActive(+row.dataset.k);
+    }
+});
+var drawing = false;
+$('list').addEventListener('scroll', function () {
+    if (db && !drawing) {
+        drawing = true;
+        requestAnimationFrame(function () {
+            drawing = false;
+            drawRows();
+        });
+    }
+});
+window.addEventListener('resize', function () {
+    if (db) {
+        drawRows();
+    }
+});
+
+window.addEventListener('keydown', function (e) {
+    if (!db || $('edit').open || e.altKey || /^(INPUT|SELECT|BUTTON|TEXTAREA)$/.test(e.target.tagName)) {
+        return;
+    }
+    var k = e.key, ctrl = e.ctrlKey || e.metaKey;
+    var page = Math.max(1, Math.floor($('list').clientHeight / ROW) - 1);
+    if (ctrl && (k === 's' || k === 'S')) {
+        if (mode === 'mem' || broken) {
+            download();
+        } else {
+            say('W tej przeglądarce każda zmiana zapisuje się od razu w ' + db.name + '.');
+        }
+    } else if (ctrl && (k === 'z' || k === 'Z')) {
+        if (broken) {
+            say('Zapis nie powiódł się, zmiany są zablokowane: ' + broken, true);
+        } else {
+            undoLast();
+        }
+    } else if (ctrl) {
+        return;
+    } else if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'PageDown' || k === 'PageUp') {
+        setActive(idx + { ArrowDown: 1, ArrowUp: -1, PageDown: page, PageUp: -page }[k]);
+    } else if (k === 'Home' || k === 'End') {
+        setActive(k === 'Home' ? 0 : db.rows.length - 1);
+    } else if (k === '/') {
+        $('find').focus();
+        $('find').select();
+    } else if (k === '0' || k === '1' || k === '2' || k === ' ' || k === 'Enter' || k === 'Delete' || k === 'Insert') {
+        if (e.repeat) {
+            // a key held down acts once
+        } else if (broken) {
+            say('Zapis nie powiódł się, zmiany są zablokowane: ' + broken, true);
+        } else if (k === 'Enter') {
+            openEditor(db.rows[idx]);
+        } else if (k === 'Insert') {
+            openEditor(null);
+        } else if (k === ' ') {
+            toggleCase();
+        } else if (k === 'Delete') {
+            remove();
+        } else {
+            setCategory(+k);
+        }
+    } else {
+        return;
+    }
+    e.preventDefault();
+});
+
+window.addEventListener('beforeunload', function (e) {
+    if (saving || (db && db.dirty)) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+if (window.showDirectoryPicker) {
+    say('„załaduj” otwiera katalog: wybierz ~/e_diagram (z plikiem ' + NAME + '), każda zmiana zapisuje się w nim od razu.');
+} else {
+    say('Ta przeglądarka nie zapisuje plików na miejscu: załaduj ' + NAME + ' z ~/e_diagram, a zmieniony plik pobierz '
+        + 'przyciskiem „pobierz” albo Ctrl+S (trafi do Pobranych) i skopiuj z powrotem do ~/e_diagram.');
+}
+</script>
+</body>
+</html>
