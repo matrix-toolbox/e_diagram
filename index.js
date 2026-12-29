@@ -9,6 +9,9 @@
  * #maska=--a--&sylaby=2, #anagramy=..., #synonimy=..., #info
  * #krzyzowka, #jolka (the games of e_diagram_crossword.js)
  * #25liter (the letter game of e_diagram_25liter.js)
+ * #ciag_sylab (the syllable game of e_diagram_syllables.js)
+ * #sudoku=165, #gwiazdy=165, ... (the puzzles of e_diagram_puzzle.js, by number)
+ * #sudoku --> a random number
  * --> so results can be bookmarked and the back button works
  *
  */
@@ -23,9 +26,11 @@
     var CHUNK = 100;
     var LATIN = /^\p{Script=Latin}+$/u;   // PHP: /^[\p{Latin}]+$/u
     var CATEGORY_CLASS = ['d_category_0', 'd_category_1', 'd_category_2'];
-    var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info', 'krzyzowka', 'jolka', '25liter'];
-    // e_diagram_crossword.js and e_diagram_25liter.js
-    var GAMES = ['krzyzowka', 'jolka', '25liter'];
+    // e_diagram_puzzle.js: ['sudoku', 'gwiazdy', ...]
+    var PUZZLES = window.EDiagramPuzzle ? window.EDiagramPuzzle.ids : [];
+    // e_diagram_crossword.js, e_diagram_25liter.js, e_diagram_syllables.js and the puzzles
+    var GAMES = ['krzyzowka', 'jolka', '25liter', 'ciag_sylab'].concat(PUZZLES);
+    var ACTIONS = ['maska', 'anagramy', 'synonimy', 'info'].concat(GAMES);
 
     function escapeHtml(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -211,7 +216,8 @@
 
     function toHash(route) {
         if (route.action === 'info' || GAMES.indexOf(route.action) >= 0) {
-            return '#' + route.action;
+            // a puzzle has its number in 'word'
+            return '#' + route.action + (PUZZLES.indexOf(route.action) >= 0 && route.word ? '=' + route.word : '');
         }
         return '#' + route.action + '=' + encodeURIComponent(route.word)
             + (route.action === 'maska' && route.syllables ? '&sylaby=' + route.syllables : '');
@@ -270,6 +276,10 @@
             content.innerHTML = '';
             return;
         }
+        if (PUZZLES.indexOf(route.action) >= 0) {
+            puzzle(route, ticket);
+            return;
+        }
         if (!loaded) {
             prompter.textContent = 'wczytywanie bazy słów...';
         }
@@ -294,6 +304,8 @@
                     };
                     game = route.action === '25liter'
                         ? window.EDiagram25.start(content, db, say, again)
+                        : route.action === 'ciag_sylab'
+                        ? window.EDiagramSyllables.start(content, db, say, again)
                         : window.EDiagramCrossword.start(content, db, say, again, route.action);
                     return;
                 }
@@ -315,6 +327,29 @@
             });
     }
 
+    // a puzzle (e_diagram_puzzle.js): it does not need the word database
+    // no number in the address --> a random one goes there (--> hashchange)
+    function puzzle(route, ticket) {
+        var P = window.EDiagramPuzzle;
+        var number = P.numberOf(route.word);
+        if (!number) {
+            location.replace(toHash({ action: route.action, word: String(P.randomNumber()) }));
+            return;
+        }
+        window.scrollTo(0, 0);
+        prompter.classList.add('lines');
+        game = P.start(content, route.action, number, function (text, problem) {
+            if (ticket === shown) {
+                prompter.textContent = text;
+                prompter.classList.toggle('problem', !!problem);
+            }
+        }, function () {
+            navigate({ action: route.action, word: '', syllables: '' });
+        }, function (n) {
+            navigate({ action: route.action, word: String(n), syllables: '' });
+        });
+    }
+
     function navigate(route) {
         var hash = toHash(route);
         if (location.hash === hash) {
@@ -324,7 +359,7 @@
         }
     }
 
-    // "krzyżówka" / "jolka": the select goes back to its title
+    // "krzyżówka" / "jolka" / ...: the select goes back to its title
     // so that choosing the same game again starts a new one
     gameSelect.addEventListener('change', function () {
         var kind = gameSelect.value;

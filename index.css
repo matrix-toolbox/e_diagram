@@ -115,6 +115,10 @@ a{color:var(--main);}
     width: 100px;
 }
 
+.game_select { /* closed it shows only "krzyżówka", the list is as wide as its names */
+    width: 100px;
+}
+
 .nav_right {
     flex: none;
     margin-left: auto;
@@ -621,4 +625,166 @@ html.contrast .cw_given .cw_ch {
 
 .l25 .cw_lists li.l25_on { /* the word shaded on the board */
     background: var(--cw-highlight);
+}
+
+
+/* the syllable game ("ciąg sylab", e_diagram_syllables.js)
+   the first word and the computer's syllables in the main colour
+   the player's syllables in the text colour */
+
+.syl {
+    text-align: left;
+}
+
+.syl_chain {
+    font-family: monospace;
+    font-size: 1.4em;
+    line-height: 1.7;
+    color: var(--prompter);
+}
+
+.syl_chain input {
+    width: 5em;
+    font: inherit;
+    line-height: 1.2;
+}
+
+.syl_start,
+.syl_ai {
+    color: var(--main);
+}
+
+.syl_you {
+    color: var(--fg);
+}
+
+.syl_chain .syl_on { /* the word clicked in the list */
+    background: var(--cw-cursor);
+}
+
+.syl label:has(:disabled) { /* the checkbox after the first move */
+    color: var(--prompter);
+}
+
+.syl_options,
+.syl_rules {
+    color: var(--prompter);
+}
+
+
+/* the puzzles ("łamigłówki", e_diagram_puzzle.js)
+   the board in the main colour and its pale tints (on white in every theme)
+   --> the default colour at first, then the one drawn with the round pictogram
+   given digits and marks in the colour of the lines, the player's ones in black */
+
+:root {
+    --pz-thick: var(--main);
+    --pz-thin: color-mix(in srgb, var(--main) 35%, #fff);
+    --pz-cell: color-mix(in srgb, var(--main) 15%, #fff);
+    --pz-around: color-mix(in srgb, var(--main) 5%, #fff);  /* the numbers around the board */
+    --pz-cursor: color-mix(in srgb, var(--main) 42%, #fff);
+    --pz-player: #000;
+    --pz-shown: #888;
+}
+
+html.contrast {
+    --pz-thick: #000;
+    --pz-thin: #999;
+    --pz-cell: #fff;
+    --pz-around: #ddd;
+    --pz-cursor: #ff0;
+    --pz-player: #00c;
+    --pz-shown: #666;
+}
+
+.pz {
+    text-align: left;
+}
+
+.pz h2 {
+    font-size: 1.3em;
+}
+
+.pz_board {
+    max-width: 100%;
+    margin: 1em 0;
+    overflow-x: auto;
+}
+
+/* --cols: the number of columns, the cells are smaller on a narrow screen */
+#content .pz_board table {
+    --pitch: clamp(20px, calc((100vw - 40px) / var(--cols)), 36px);
+    display: table;
+    max-width: none;
+    margin: 1px;
+    border-spacing: 0;
+    border-collapse: collapse;
+    color: var(--pz-thick);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+.pz_board td {
+    box-sizing: border-box;
+    width: var(--pitch);
+    min-width: var(--pitch);
+    height: var(--pitch);
+    padding: 0;
+    border: 1px solid var(--pz-thin);
+    background: var(--pz-cell);
+    text-align: center;
+    vertical-align: middle;
+    font-size: calc(var(--pitch) * .55);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pz_board td.pz_around { background: var(--pz-around); cursor: default; }
+.pz_board td.pz_left { border-left: 2px solid var(--pz-thick); }
+.pz_board td.pz_bottom { border-bottom: 2px solid var(--pz-thick); }
+.pz_board td.pz_top { border-top: 2px solid var(--pz-thick); }
+.pz_board td.pz_right { border-right: 2px solid var(--pz-thick); }
+
+.pz_board td.pz_cell { color: var(--pz-player); }
+.pz_board td.pz_given { color: var(--pz-thick); font-weight: bold; }
+.pz_board td.pz_shown { color: var(--pz-shown); }
+.pz_board td.pz_dot { color: #555; font-size: var(--pitch); font-weight: bold; }
+.pz_board td.pz_cursor { background: var(--pz-cursor); }
+.pz_board td.pz_reached { color: #bbb; }
+.pz_board td.pz_wrong { color: #d00; font-weight: bold; }
+
+html.contrast .pz_board td.pz_reached { color: #888; }
+
+/* small digits: 1 2 3 / 4 5 6 / 7 */
+.pz_notes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: calc(var(--pitch) * .29);
+    align-content: center;
+    height: calc(var(--pitch) - 4px);
+    font-size: calc(var(--pitch) * .28);
+    font-weight: normal;
+    line-height: 1;
+    color: var(--pz-shown);
+}
+
+.pz_pad input,
+.pz_pad button {
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.pz_pad button[aria-pressed="true"] { /* taking notes */
+    outline: 2px solid var(--main);
+    font-weight: bold;
+}
+
+@media (pointer: coarse) {
+    .pz_pad input,
+    .pz_pad button {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 16px;
+    }
 }
