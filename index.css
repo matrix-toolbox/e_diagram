@@ -788,3 +788,60 @@ html.contrast .pz_board td.pz_reached { color: #888; }
         font-size: 16px;
     }
 }
+
+/* kryptarytm and digimetyk (e_diagram_cryptarithm.js)
+   the calculation: a symbol and the digit under it, then the table "symbols × digits" */
+
+.kr_boards {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 3em;
+}
+
+.pz_board td.kr_cell {
+    height: calc(var(--pitch) * 1.5);
+    color: var(--pz-player);
+}
+
+.pz_board td.kr_none {
+    padding: 0 .2em;
+    border: none;
+    background: none;
+    color: var(--fg);
+    cursor: default;
+}
+
+.kr_sum tr:last-child td {
+    border-top: 3px solid var(--main);
+}
+
+.kr_symbol,
+.kr_digit {
+    display: block;
+    height: calc(var(--pitch) * .7);
+    line-height: calc(var(--pitch) * .7);
+}
+
+.kr_symbol {
+    font-weight: bold;
+    color: var(--pz-thick);
+}
+
+.pz_board td.kr_head {
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.pz_board td.kr_taken {
+    color: #bbb;
+}
+
+.kr_note,
+.kr_examples {
+    color: var(--prompter);
+}
+
+.kr_examples summary {
+    cursor: pointer;
+}

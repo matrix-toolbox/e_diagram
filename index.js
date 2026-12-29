@@ -11,6 +11,8 @@
  * #25liter (the letter game of e_diagram_25liter.js)
  * #ciag_sylab (the syllable game of e_diagram_syllables.js)
  * #sudoku=165, #gwiazdy=165, ... (the puzzles of e_diagram_puzzle.js, by number)
+ * #kryptarytm=1, #kryptarytm_roznica=1, #kryptarytm_iloczyn=1, #kryptarytm_modulo=1, #digimetyk=165
+ *     (the puzzles of e_diagram_cryptarithm.js)
  * #sudoku --> a random number
  * --> so results can be bookmarked and the back button works
  *
@@ -26,7 +28,7 @@
     var CHUNK = 100;
     var LATIN = /^\p{Script=Latin}+$/u;   // PHP: /^[\p{Latin}]+$/u
     var CATEGORY_CLASS = ['d_category_0', 'd_category_1', 'd_category_2'];
-    // e_diagram_puzzle.js: ['sudoku', 'gwiazdy', ...]
+    // e_diagram_puzzle.js, e_diagram_cryptarithm.js: ['sudoku', 'gwiazdy', ...]
     var PUZZLES = window.EDiagramPuzzle ? window.EDiagramPuzzle.ids : [];
     // e_diagram_crossword.js, e_diagram_25liter.js, e_diagram_syllables.js and the puzzles
     var GAMES = ['krzyzowka', 'jolka', '25liter', 'ciag_sylab'].concat(PUZZLES);
@@ -331,9 +333,9 @@
     // no number in the address --> a random one goes there (--> hashchange)
     function puzzle(route, ticket) {
         var P = window.EDiagramPuzzle;
-        var number = P.numberOf(route.word);
+        var number = P.numberOf(route.word, route.action);
         if (!number) {
-            location.replace(toHash({ action: route.action, word: String(P.randomNumber()) }));
+            location.replace(toHash({ action: route.action, word: String(P.randomNumber(route.action)) }));
             return;
         }
         window.scrollTo(0, 0);

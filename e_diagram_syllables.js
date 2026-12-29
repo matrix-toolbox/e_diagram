@@ -336,7 +336,7 @@
     var SOURCE = 'Gra jest inspirowana dawnym miesięcznikiem szaradziarskim '
         + '<a href="https://katalogi.bn.org.pl/discovery/fulldisplay?docid=alma991021064649705066'
         + '&amp;context=L&amp;vid=48OMNIS_NLOP:48OMNIS_NLOP&amp;lang=pl" target="_blank" rel="noopener">'
-        + '&quot;Sam na Sam z Sobą&quot;</a> (1983–1990, ISSN 0239-5185).';
+        + '&quot;Sam na Sam z Sobą&quot;</a> (1983 &ndash; 1990, ISSN 0239-5185).';
 
     function load(key) {
         try {

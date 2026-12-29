@@ -13,7 +13,7 @@
  *     again()      : asks for another puzzle of this game
  *     open(number) : asks for a puzzle by its number
  *
- * EDiagramPuzzle.randomNumber() --> the number of a new puzzle
+ * EDiagramPuzzle.randomNumber(id) --> the number of a new puzzle
  *
  * the first part of this file is common to all the games:
  *     random  : a random generator with a seed
@@ -24,8 +24,10 @@
  * every game follows it, called when it is chosen for the first time:
  *     EDiagramPuzzle.game(id, title, function (EDiagramPuzzle) { ... return {
  *         rules, help,
- *         generate: function (random) --> a puzzle or null (a failed attempt)
- *     }; })
+ *         generate: function (random, number) --> a puzzle or null (a failed attempt)
+ *         board: (optional) draws a puzzle of another kind, see board()
+ *     }; }, count)
+ *     count : the number of puzzles, when they come from a list (optional)
  *
  * a puzzle:
  *     rows, cols
@@ -46,7 +48,7 @@
 (function (global) {
     'use strict';
 
-    var GAMES = [];         // [{id, title, make, def}, ...]
+    var GAMES = [];         // [{id, title, make, count, def}, ...]
     var NUMBERS = 999999;   // puzzle numbers: 1 ... NUMBERS
 
     // ---------- random numbers
@@ -372,23 +374,27 @@
 
     // ---------- the games
 
-    function game(id, title, make) {
-        GAMES.push({ id: id, title: title, make: make, def: null });
+    function game(id, title, make, count) {
+        GAMES.push({ id: id, title: title, make: make, count: count || NUMBERS, def: null });
         global.EDiagramPuzzle.ids.push(id);
     }
 
-    function randomNumber() {
-        return 1 + Math.floor(Math.random() * NUMBERS);
+    function gameOf(id) {
+        return GAMES.find(function (g) { return g.id === id; });
+    }
+
+    function randomNumber(id) {
+        return 1 + Math.floor(Math.random() * gameOf(id).count);
     }
 
     // text --> a puzzle number, 0 when it is not one
-    function numberOf(text) {
-        return /^\d{1,6}$/.test(text) ? Number(text) : 0;
+    function numberOf(text, id) {
+        return /^\d{1,6}$/.test(text) && Number(text) <= gameOf(id).count ? Number(text) : 0;
     }
 
     // one attempt after another, the page stays alive
     function start(box, id, number, say, again, open) {
-        var g = GAMES.find(function (x) { return x.id === id; });
+        var g = gameOf(id);
         var def = g.def = g.def || g.make(global.EDiagramPuzzle);
         var random = seeded(number);
         var timer = 0;
@@ -402,9 +408,10 @@
         }
 
         function attempt() {
-            var puzzle = def.generate(random);
+            var puzzle = def.generate(random, number);
             if (puzzle) {
-                playing = board(box, { title: g.title, rules: def.rules, help: def.help, number: number },
+                playing = (def.board || board)(box,
+                    { id: id, title: g.title, rules: def.rules, help: def.help, number: number },
                     puzzle, say, again, open);
             } else {
                 timer = setTimeout(attempt, 0);
@@ -423,9 +430,49 @@
         };
     }
 
+    // ---------- the page
+
+    // the buttons first: right under the status text
+    // text    : {id, title, rules, number}
+    // one     : the button that shows one cell
+    // html    : the board
+    // actions : {check, undo, cell, solution, clear, new, ...}, called by the buttons
+    function page(box, text, one, html, actions, open) {
+        var count = gameOf(text.id).count;
+        box.innerHTML = '<div class="pz"><p class="cw_buttons">'
+            + '<input type="button" class="main_color" data-do="check" value="sprawdź">'
+            + '<input type="button" data-do="undo" value="cofnij">'
+            + '<input type="button" data-do="cell" value="' + one + '">'
+            + '<input type="button" data-do="solution" value="pokaż rozwiązanie">'
+            + '<input type="button" data-do="clear" value="wyczyść">'
+            + '<input type="button" class="main_color" data-do="new" value="nowa łamigłówka">'
+            + '&bull; <label>nr <input type="text" class="pz_number" inputmode="numeric" maxlength="6" size="6" value="'
+            + text.number + '">' + (count < NUMBERS ? ' z ' + count : '') + '</label></p>'
+            + '<h2>' + text.title + '</h2><p>' + text.rules + '</p>' + html + '</div>';
+
+        box.querySelectorAll('.cw_buttons').forEach(function (p) {
+            p.addEventListener('click', function (event) {
+                var name = event.target.dataset.do;
+                if (name) {
+                    actions[name]();
+                }
+            });
+        });
+
+        box.querySelector('.pz_number').addEventListener('change', function () {
+            var n = numberOf(this.value, text.id);
+            if (n) {
+                open(n);
+            } else {
+                this.value = text.number;
+            }
+        });
+    }
+
     // ---------- the board
 
-    // text: {title, rules, help, number}
+    // text: {id, title, rules, help, number}
+    // --> {key(event)}
     function board(box, text, puzzle, say, again, open) {
         var N = puzzle.rows * puzzle.cols;
         var digits = !puzzle.mark;
@@ -679,46 +726,23 @@
 
         // ----- the page
 
-        // the buttons first: right under the status text
-        box.innerHTML = '<div class="pz"><p class="cw_buttons">'
-            + '<input type="button" class="main_color" data-do="check" value="sprawdź">'
-            + '<input type="button" data-do="undo" value="cofnij">'
-            + '<input type="button" data-do="cell" value="pokaż pole">'
-            + '<input type="button" data-do="solution" value="pokaż rozwiązanie">'
-            + '<input type="button" data-do="clear" value="wyczyść">'
-            + '<input type="button" class="main_color" data-do="new" value="nowa łamigłówka">'
-            + '&bull; <label>nr <input type="text" class="pz_number" inputmode="numeric" maxlength="6" size="6" value="'
-            + text.number + '"></label></p>'
-            + '<h2>' + text.title + '</h2><p>' + text.rules + '</p>'
-            + '<div class="pz_board"><table style="--cols:'
+        page(box, text, 'pokaż pole', '<div class="pz_board"><table style="--cols:'
             + (puzzle.cols + (puzzle.clues ? (puzzle.clues.left ? 2 : 1) : 0)) + '">' + html() + '</table></div>'
             + (digits ? '<p class="cw_buttons pz_pad">'
                 + range(puzzle.values).map(function (i) {
                     return '<input type="button" data-digit="' + (i + 1) + '" value="' + (i + 1) + '">';
                 }).join('')
                 + '<input type="button" data-do="erase" value="skasuj">'
-                + '<button type="button" data-do="notes" aria-pressed="false">notatki</button></p>' : '') + '</div>';
+                + '<button type="button" data-do="notes" aria-pressed="false">notatki</button></p>' : ''), actions, open);
         cells = Array.from(box.querySelectorAll('td.pz_cell'));
 
-        box.querySelectorAll('.cw_buttons').forEach(function (p) {
-            p.addEventListener('click', function (event) {
-                var d = event.target.dataset;
-                if (d.digit) {
-                    digit(+d.digit, noting);
-                } else if (d.do) {
-                    actions[d.do]();
+        if (digits) {
+            box.querySelector('.pz_pad').addEventListener('click', function (event) {
+                if (event.target.dataset.digit) {
+                    digit(+event.target.dataset.digit, noting);
                 }
             });
-        });
-
-        box.querySelector('.pz_number').addEventListener('change', function () {
-            var n = numberOf(this.value);
-            if (n) {
-                open(n);
-            } else {
-                this.value = text.number;
-            }
-        });
+        }
 
         var table = box.querySelector('table');
 
@@ -823,6 +847,7 @@
         numberOf: numberOf,
         start: start,
         // for the games
+        page: page,
         Solver: Solver,
         seeded: seeded,
         shuffle: shuffle,
